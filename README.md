@@ -6,7 +6,7 @@ A playground for creative coding using JavaScript and the canvas element.
 ``` shell
 npm install sandpit --save
 ```
-[![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit) [![Build Status](https://travis-ci.org/sandpit/sandpit.svg?branch=master)](https://travis-ci.org/sandpit/sandpit)
+[![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit) [![Build Status](https://travis-ci.org/sandpit/sandpit.svg?branch=main)](https://travis-ci.org/sandpit/sandpit)
 
 > NOTE: `Sandpit` is pretty new, so the API is likely to change between now and 1.0. Help shape its ongoing development by [reporting issues and making suggestions](https://github.com/sandpit/sandpit/issues). 💖
 
@@ -119,7 +119,7 @@ There are a bunch of examples at [https://sandpitjs.com](https://sandpitjs.com),
 
 ## Want to contribute?
 
-You 100% should. You can find out more about [contributing here](https://github.com/sandpit/sandpit/blob/master/CONTRIBUTING.md), and we more than appreciate [pull requests](https://github.com/sandpit/sandpit/pulls), [issues](https://github.com/sandpit/sandpit/issues), and seeing the rad stuff you've made.
+You 100% should. You can find out more about [contributing here](https://github.com/sandpit/sandpit/blob/main/CONTRIBUTING.md), and we more than appreciate [pull requests](https://github.com/sandpit/sandpit/pulls), [issues](https://github.com/sandpit/sandpit/issues), and seeing the rad stuff you've made.
 
 
 
