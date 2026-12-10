@@ -13,7 +13,8 @@
     "declaration": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["bun"]
+    "types": ["bun"],
+    "paths": { "sandpit": ["./src/index.ts"] }
   },
   "include": ["src", "test", "examples", "tsdown.config.ts"]
 }
