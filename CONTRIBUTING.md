@@ -6,21 +6,21 @@ Fork, then clone the repo:
 
     git clone git@github.com:your-username/sandpit.git
 
-Install stuff:
+Install stuff with [Bun](https://bun.sh/):
 
-    npm install
+    bun install
 
-Get the development environment running:
+Run the examples, which use the source directly:
 
-    npm start
+    bun run dev
 
-Make sure the tests pass:
+Make sure the checks pass:
 
-    npm run test
+    bun run check
 
-Make your change. Add tests for your change. Make the tests pass:
+Make your change. Add tests for your change. Make the checks pass:
 
-    npm run test
+    bun run check
 
 Push to your fork and [submit a pull request][pr].
 
@@ -29,5 +29,5 @@ Push to your fork and [submit a pull request][pr].
 Some things that will increase the chance that your pull request is accepted:
 
 * Write tests
-* Follow [Standard JS](https://github.com/feross/standard)
+* Match the style of the code around your change
 * Write a [good commit message](http://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html)

@@ -18,6 +18,7 @@
     "generative"
   ],
   "type": "module",
+  "packageManager": "bun@1.4.0",
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.js",

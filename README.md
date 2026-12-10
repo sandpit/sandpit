@@ -3,123 +3,284 @@
 
 A playground for creative coding using JavaScript and the canvas element.
 
-``` shell
-npm install sandpit --save
-```
 [![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit)
-
-> NOTE: `Sandpit` is pretty new, so the API is likely to change between now and 1.0. Help shape its ongoing development by [reporting issues and making suggestions](https://github.com/sandpit/sandpit/issues). 💖
 
 ![An example animation of Sandpit](https://sandpitjs.com/assets/images/animation.gif)
 
-Built in ES6, **Sandpit** uses dat.GUI to manage settings and encourages copy and paste sharing of ideas. It features a bunch of helpers so you can get straight down to coding.
+Sandpit gives you a canvas, a loop, input, and a settings panel, so you can get straight to making pretty things. Settings live in the URL, so you can share a sketch exactly as you see it by copying the link.
 
 - [Getting started](#getting-started)
-- [Browser support](#browser-support)
-- [Why use Sandpit?](#why-use-sandpit)
-- [Demos and examples](#demos-and-examples)
-- [Documentation](#documentation)
-- [Want to contribute?](#want-to-contribute)
-- [Who's behind it?](#whos-behind-it)
+- [Settings](#settings)
+- [Hooks](#hooks)
+- [Properties and methods](#properties-and-methods)
+- [Input](#input)
+- [Helpers](#helpers)
+- [WebGL](#webgl)
+- [React](#react)
+- [Upgrading from 0.x](#upgrading-from-0x)
+- [Development](#development)
 
 ---
 
-## Getting Started
-
-Add Sandpit to your project:
+## Getting started
 
 ``` shell
-npm install sandpit --save
+npm install sandpit
 ```
 
-Or if you're into [Yarn](https://github.com/yarnpkg/yarn), that works too:
-
-``` shell
-yarn add sandpit
-```
-
-In your app, add:
-
-``` js
-import Sandpit from 'sandpit' // for es6
-var Sandpit = require('sandpit').default // for es5
-```
-
-Celebrate. You are a success.
-
-### Setting up a new project
-
-If you're looking for a quick way to set up a sandpit with an ES6 friendly environment, you can use [create-react-app](https://github.com/facebookincubator/create-react-app):
-
-``` shell
-npm install create-react-app -g
-create-react-app party
-cd party
-npm install sandpit --save
-npm start
-```
-
-Then replace `src/index.js` with:
+Then make a sketch:
 
 ``` js
 import Sandpit from 'sandpit'
 
-var sandpit = new Sandpit('body', Sandpit.CANVAS)
-sandpit.settings = {youAreGreat: {value: true}}
-sandpit.loop = () => { console.log(sandpit.time) }
+const sandpit = new Sandpit('#app', '2d')
+const settings = sandpit.settings({
+  radius: { value: 40, min: 5, max: 200 },
+  color: { value: '#ffd166', color: true },
+})
+
+sandpit.loop = ({ elapsed }) => {
+  const { context, width, height } = sandpit
+  sandpit.fill('#111')
+  context.fillStyle = settings.color
+  context.beginPath()
+  context.arc(width / 2, height / 2, settings.radius * (1 + Math.sin(elapsed / 500) / 4), 0, Math.PI * 2)
+  context.fill()
+}
+
 sandpit.start()
 ```
 
-You can grab an example from [https://github.com/sandpit/sandpit-create-react-app-demo](https://github.com/superhighfives/sandpit-create-react-app-demo), too.
+Celebrate. You are a success.
+
+Sandpit fills its container, so give the container a size, for example `#app { position: fixed; inset: 0 }`.
+
+For a new project, [Vite](https://vite.dev/) is a fast way to start: `npm create vite@latest`, then `npm install sandpit`.
 
 ### Sticking with the script tag
 
-Alternatively, you can [use the latest **Sandpit** version](https://sandpitjs.com/dist/sandpit.min.js) in the browser, which is useful for [Codepen](https://codepen.io/) and the like.
+For CodePen and friends, load the browser build. It adds a global `Sandpit`.
 
-``` js
-<script src="https://sandpitjs.com/dist/sandpit.min.js"></script>
-<script>var sandpit = new Sandpit('body', Sandpit.CANVAS)</script>
+``` html
+<script src="https://unpkg.com/sandpit@1"></script>
+<script>
+  const sandpit = new Sandpit('body', Sandpit.CANVAS)
+</script>
 ```
 
-You can see it in action using [ES6](https://codepen.io/superhighfives/pen/BpoPeJ), and [ES5](https://codepen.io/superhighfives/pen/RKroWB).
+Browser support: current versions of Chrome, Edge, Firefox, and Safari.
 
 
 
-## Browser support
+## Settings
 
-Currently **Sandpit** targets modern browsers, including IE11 and Edge, and uses `babel-polyfill` when compiled for ES5.
+`sandpit.settings()` makes a settings panel (with [lil-gui](https://lil-gui.georgealways.com/)) and returns a live object of the values. Define each value once, then read it, and write it, from the same place.
+
+``` js
+const settings = sandpit.settings({
+  count: { value: 50, min: 1, max: 200, step: 1 },  // slider
+  speed: 2,                                          // shorthand for { value: 2 }
+  trails: true,                                      // checkbox
+  label: 'hello',                                    // text field
+  tint: { value: '#ff00ff', color: true },           // color picker
+  shape: { value: ['circle', 'square'] },            // dropdown, first item is the default
+  size: { value: { Small: 4, Large: 16 } },          // dropdown with labels
+})
+
+settings.count    // 50, and it follows the slider
+settings.speed = 5 // moves the slider and updates the URL
+```
+
+In TypeScript, the values are typed from the definitions: `settings.count` is a `number` and `settings.shape` is `'circle' | 'square'`.
+
+Options for each setting:
+
+- `min`, `max`, `step`: limits for numbers.
+- `color: true`: shows a color picker for a CSS color string.
+- `sticky: true`: always starts from the default, and ignores the URL.
+- `editable: false`: shows the value, but people cannot change it.
+
+**Sharing.** Sandpit writes the settings to the URL as they change, and reads them back on load. A link like `?count=120&shape=square` opens the sketch with those values. Turn this off with `new Sandpit('#app', '2d', { queryable: false })`. Use `sandpit.clearQueryString()` to remove the settings from the URL.
+
+**Buttons.** The panel has a `clear` button, which clears the canvas, and a `reset` button, which restores every default and then calls your `reset` hook. Hide them with `sandpit.settings(definitions, { clear: false, reset: false })`.
+
+Calling `settings()` again replaces the panel.
 
 
 
-## Why use Sandpit?
+## Hooks
 
-The goal of **Sandpit** is to normalise and simplify the process of creative coding—using code to make pretty things. This usually takes the form of drawing onto the Canvas element, in either a 2d or 3d context. It has resulted in a ton of tools, from [Processing.js](http://processingjs.org/) to [Three.js](http://threejs.org/), and an incredible community of people who have pushed the bar of [what can be done on the web](https://sandpitjs.com/docs/tutorial-02-inspiration.html).
+Assign the hooks you need. Sandpit calls them for you.
 
-**Sandpit** supports a bunch of key features that aim to simplify creative coding. Specifically, helps with the following:
-- Manages inputs, like touches, taps, clicks, force and the accelerometer, and takes care of touch event handling for multitouch on mobile so you don't have to worry about pinch to zoom
-- Makes it easy to drop in settings, with a simple API for specifying ranges, types and defaults (with [dat.GUI](https://github.com/dataarts/dat.gui) behind the scenes)
-- Stores settings in the query string, so you can copy and paste them without needing to touch a line of code
-- Offers a bunch of helpers, covering maths, color and vector manipulation (kudos to [color](https://github.com/Qix-/color) and [Victor](http://victorjs.org/))
-- Supports bringing your own canvas—for example, to simplify using [Three](http://threejs.org/)
+``` js
+sandpit.setup = () => {}                       // once, before the first frame
+sandpit.loop = ({ frame, elapsed, delta }) => {} // every frame
+sandpit.resize = ({ width, height }) => {}     // after the canvas changes size (this clears it)
+sandpit.touch = (event) => {}                  // a pointer goes down
+sandpit.move = (event) => {}                   // a pointer moves
+sandpit.release = (event) => {}                // a pointer goes up or is cancelled
+sandpit.change = (name, value) => {}           // a setting changes
+sandpit.reset = () => {}                       // after the reset button restores the defaults
+sandpit.orientation = ({ alpha, beta, gamma }) => {} // see enableOrientation()
+```
 
-
-
-## Demos and examples
-
-![Some examples of Sandpit in action](https://sandpitjs.com/assets/images/examples.jpg)
-
-There are a bunch of examples at [https://sandpitjs.com](https://sandpitjs.com), the source for which can be found at [https://github.com/sandpit/sandpit-site/](https://github.com/sandpit/sandpit-site/).
-
-
-
-## Documentation
-[Look no further—here's documentation of the full API](https://sandpitjs.com/docs/tutorial-01-documentation.html).
+`loop` receives the frame number, the milliseconds since the first frame (`elapsed`), and the milliseconds since the previous frame (`delta`). Multiply motion by `delta` so it moves at the same speed on 60Hz and 120Hz screens.
 
 
 
-## Want to contribute?
+## Properties and methods
 
-You 100% should. You can find out more about [contributing here](https://github.com/sandpit/sandpit/blob/main/CONTRIBUTING.md), and we more than appreciate [pull requests](https://github.com/sandpit/sandpit/pulls), [issues](https://github.com/sandpit/sandpit/issues), and seeing the rad stuff you've made.
+``` js
+new Sandpit(container, type, options)
+```
+
+- `container`: a selector or an element. If it is a `<canvas>`, Sandpit draws on it. If not, Sandpit adds a canvas that fills it.
+- `type`: `'2d'`, `'webgl'`, or `'webgl2'`. `Sandpit.CANVAS`, `Sandpit.WEBGL`, and `Sandpit.WEBGL2` also work.
+- `options`:
+  - `retina` (default `true`): draws at the screen's pixel ratio, so lines stay sharp.
+  - `queryable` (default `true`): keeps settings in the URL.
+  - `stats` (default `false`): shows a frame rate meter.
+
+Properties:
+
+- `context`: the rendering context for your type.
+- `canvas`: the canvas element.
+- `width`, `height`: the canvas size in CSS pixels. You always draw in CSS pixels, whatever the pixel ratio.
+- `frame`: how many frames have run.
+- `input`: pointers and orientation. See [Input](#input).
+- `autoClear` (default `false`): clears the canvas before each frame.
+- `debug` (default `false`): logs setting changes to the console.
+
+Methods:
+
+- `start()`: starts the input listeners, runs `setup`, and starts the loop.
+- `stop()`: stops the loop and removes everything Sandpit added: listeners, the settings panel, the stats meter, and the canvas (unless you passed your own). To start again, make a new Sandpit.
+- `settings(definitions, controls?)`: see [Settings](#settings).
+- `fill(color)`: fills the canvas with any CSS color, like `'#000'` or `'oklch(70% 0.1 200)'`. 2D only.
+- `clear()`: clears the canvas.
+- `random(seed?)`: returns a random function that gives the same sequence for the same seed.
+- `enableOrientation()`: see below.
+- `clearQueryString()`: removes the settings from the URL.
+
+
+
+## Input
+
+Sandpit uses Pointer Events, so mouse, touch, and pen work the same way. Positions are in CSS pixels, relative to the canvas.
+
+``` js
+sandpit.input.x, sandpit.input.y // the first pointer, or undefined
+sandpit.input.pressed            // true while any pointer is down
+sandpit.input.inFrame            // true while a mouse is over the canvas
+sandpit.input.touches            // every pointer: { id, type, x, y, previousX, previousY, force, pressed }
+```
+
+`force` is the pressure from 0 to 1. Sandpit stops the browser from scrolling or zooming when people draw on the canvas, and the rest of the page still scrolls.
+
+### Orientation
+
+Device orientation is opt-in. iOS asks people for permission, so call `enableOrientation()` from a tap or click:
+
+``` js
+button.addEventListener('click', async () => {
+  if (await sandpit.enableOrientation()) {
+    sandpit.orientation = ({ beta, gamma }) => { /* tilt things */ }
+  }
+})
+```
+
+The latest reading is also in `sandpit.input.orientation`.
+
+
+
+## Helpers
+
+``` js
+import { Vector, randomBetween, randomFrom, lerp, clamp, map, TWO_PI, HALF_PI, QUARTER_PI } from 'sandpit'
+```
+
+`Vector` is a 2D vector. Its methods change it in place and chain, so use `clone()` to keep the original:
+
+``` js
+const velocity = Vector.fromAngle(Math.PI / 4, 2)
+position.add(velocity).limit(10)
+const distance = position.distance(target)
+```
+
+It has `set`, `clone`, `add`, `subtract`, `multiply`, `divide` (with a vector or a number), `length`, `setLength`, `addLength`, `normalize`, `limit`, `angle`, `rotate`, `distance`, `dot`, `lerp`, `equals`, and `toArray`.
+
+The random helpers take an optional random function, so they work with seeds:
+
+``` js
+const random = sandpit.random('my-seed')
+randomBetween(0, sandpit.width, random)
+randomFrom(['red', 'green', 'blue'], random)
+```
+
+The math helpers are also grouped as `Mathematics`, and the browser build has `Sandpit.Vector` and `Sandpit.Mathematics`.
+
+
+
+## WebGL
+
+Use `'webgl'` or `'webgl2'`, and `sandpit.context` is the WebGL context. Sandpit sizes the drawing buffer and sets the viewport when the canvas changes size. See [the WebGL2 example](examples/webgl/main.ts).
+
+
+
+## React
+
+A sandpit owns its canvas and loop, so create it in an effect and stop it in the cleanup:
+
+``` tsx
+function Sketch() {
+  const container = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!container.current) return
+    const sandpit = new Sandpit(container.current, '2d', { queryable: false })
+    sandpit.loop = () => { /* draw */ }
+    sandpit.start()
+    return () => sandpit.stop()
+  }, [])
+  return <div ref={container} style={{ position: 'fixed', inset: 0 }} />
+}
+```
+
+`stop()` removes everything, so this works with StrictMode, which mounts components twice in development. Pass changing props into the sketch through refs. Most React apps own the URL, so `queryable: false` is a good default. See [the React example](examples/react/main.tsx) for a reusable `useSandpit` hook.
+
+
+
+## Upgrading from 0.x
+
+Sandpit 1.0 keeps the same shape (make a sandpit, assign hooks, call `start()`), and changes some details:
+
+- **Settings:** `sandpit.settings = {...}` is now `const settings = sandpit.settings({...})`. Read values from the object it returns. The `clear` and `reset` keys are now the second argument. Settings write to the URL with `replaceState`, so they no longer fill the browser history.
+- **Time:** `sandpit.time` is now `sandpit.frame`. `loop` also receives `elapsed` and `delta` in milliseconds.
+- **Input:** positions are relative to the canvas, not the page. `input.touches` is always an array, and each touch has `pressed`. Hooks receive a `PointerEvent`. `focusTouchesOnCanvas` is gone; the canvas now always stops scrolling and zooming.
+- **Orientation:** `accelerometer` is now `orientation`, and it starts only after `enableOrientation()`. `input.accelerometer` is now `input.orientation`, with `alpha`, `beta`, and `gamma`.
+- **Resize:** Sandpit always resizes the canvas, then calls your `resize` hook. Before, your hook replaced the resize. `change()` is no longer called on resize or clear.
+- **Size:** `width` and `height` are read-only. Size the canvas with CSS.
+- **Removed:** `get(url)` (use `fetch`), `Color` (use CSS colors such as `oklch()` or `color-mix()`), `Is`, `Stats` (use the `stats` option), `setupStats()`, `resizeCanvas()`, and the IE11 build.
+- **Vector:** Sandpit has its own `Vector` instead of Victor. Most methods match, and `multiply` and `divide` also take a number.
+- **Packages:** the npm package is ESM only. Use the browser build (`unpkg.com/sandpit@1`) for script tags.
+
+Seeds give the same random numbers as before, so `sandpit.random('my-seed')` matches 0.x.
+
+
+
+## Development
+
+Sandpit uses [Bun](https://bun.sh/).
+
+``` shell
+bun install
+bun run dev        # the examples, at http://localhost:5173
+bun test           # tests
+bun run check      # typecheck, tests, and build
+```
+
+[Contributions](CONTRIBUTING.md), [issues](https://github.com/sandpit/sandpit/issues), and seeing the rad stuff you've made are all 100% welcome.
+
+The original inspiration for Sandpit was [Sketch.js](https://github.com/soulwire/sketch.js), by [soulwire](https://soulwire.co.uk/).
 
 
 
