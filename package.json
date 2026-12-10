@@ -1,75 +1,59 @@
 {
   "name": "sandpit",
-  "version": "0.1.15",
+  "version": "1.0.0-beta.0",
   "description": "A playground for creative coding using JavaScript and the canvas element",
-  "main": "dist/sandpit.js",
-  "module": "dist/sandpit.es.js",
   "license": "MIT",
-  "scripts": {
-    "start": "npm run build:watch",
-    "serve:docs": "npm run build:docs && pushstate-server docs",
-    "prebuild:dist": "rm -rf dist/*",
-    "build:dist": "npm run build:dist:umd && npm run build:dist:es && npm run build:dist:script",
-    "build:dist:umd": "rollup -c -i src/index.js",
-    "build:dist:es": "ES=true rollup -c -i src/Sandpit.js",
-    "build:dist:script": "rollup -c -i src/index.js --environment PRODUCTION",
-    "prebuild:lib": "rm -rf lib/*",
-    "build:lib": "babel --out-dir lib --ignore src/index.js src",
-    "build:watch": "npm run build:lib -- --watch",
-    "build:docs": "jsdoc --configure .jsdoc.json --verbose",
-    "build": "npm run build:lib && npm run build:dist",
-    "test": "react-scripts test --env=jsdom",
-    "preversion": "npm test -- --coverage --bail && npm run build",
-    "version": "npm run build:docs && git add docs"
-  },
+  "author": "Charlie Gleason (https://charliegleason.com/)",
   "repository": {
     "type": "git",
-    "url": "git://github.com/sandpit/sandpit.git"
+    "url": "git+https://github.com/sandpit/sandpit.git"
   },
+  "homepage": "https://sandpitjs.com/",
   "keywords": [
     "sketch",
     "creative",
     "canvas",
     "processing",
-    "animation"
+    "animation",
+    "generative"
   ],
-  "author": "Charlie Gleason (http://charliegleason.com/)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/sandpit.iife.js",
+  "jsdelivr": "./dist/sandpit.iife.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite examples",
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run typecheck && bun test && bun run build",
+    "prepublishOnly": "bun run check"
+  },
   "dependencies": {
-    "color": "^2.0.1",
-    "dat.gui": "^0.7.0",
-    "debounce": "^1.1.0",
-    "gyronorm": "git://github.com/superhighfives/gyronorm.js.git",
-    "query-string": "^5.0.1",
-    "seedrandom": "^2.4.3",
-    "stats.js": "^0.17.0",
-    "victor": "^1.1.0",
-    "whatwg-fetch": "^2.0.3"
+    "lil-gui": "^0.21.0",
+    "seedrandom": "^3.0.5",
+    "stats.js": "^0.17.0"
   },
   "devDependencies": {
-    "babel-cli": "^6.26.0",
-    "babel-plugin-add-module-exports": "^0.2.1",
-    "babel-plugin-external-helpers": "^6.22.0",
-    "babel-plugin-transform-class-properties": "^6.24.1",
-    "babel-plugin-transform-object-rest-spread": "^6.26.0",
-    "babel-polyfill": "^6.26.0",
-    "babel-preset-env": "^1.6.1",
-    "canvas": "^1.6.9",
-    "chokidar": "^2.0.0",
-    "jsdoc": "^3.5.5",
-    "minami": "https://git@github.com/superhighfives/minami.git",
-    "pushstate-server": "^3.0.1",
-    "react-scripts": "^1.1.0",
-    "rollup": "^0.54.1",
-    "rollup-plugin-babel": "^3.0.3",
-    "rollup-plugin-commonjs": "^8.2.6",
-    "rollup-plugin-flow": "^1.1.1",
-    "rollup-plugin-inject": "^2.0.0",
-    "rollup-plugin-json": "^2.3.0",
-    "rollup-plugin-node-resolve": "^3.0.2",
-    "rollup-plugin-replace": "^2.0.0",
-    "rollup-plugin-uglify": "^3.0.0",
-    "rollup-plugin-visualizer": "^0.3.1",
-    "standard": "^10.0.3",
-    "stringstream": "^0.0.5"
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@types/bun": "latest",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/seedrandom": "^3.0.8",
+    "@types/stats.js": "^0.17.4",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "~0.23.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
   }
 }
