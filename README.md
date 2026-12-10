@@ -6,7 +6,7 @@ A playground for creative coding using JavaScript and the canvas element.
 ``` shell
 npm install sandpit --save
 ```
-[![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit) [![Build Status](https://travis-ci.org/sandpit/sandpit.svg?branch=main)](https://travis-ci.org/sandpit/sandpit)
+[![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit)
 
 > NOTE: `Sandpit` is pretty new, so the API is likely to change between now and 1.0. Help shape its ongoing development by [reporting issues and making suggestions](https://github.com/sandpit/sandpit/issues). 💖
 
