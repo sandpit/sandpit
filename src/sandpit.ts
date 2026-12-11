@@ -187,7 +187,7 @@ export class Sandpit<T extends ContextType = '2d'> {
   private previousTime: number | undefined
   private recording = false
   // save() captures the canvas right after a frame, while WebGL still has the frame in its buffer
-  private pendingCaptures: Array<() => void> = []
+  private pendingCaptures: Array<{ capture: () => void, cancel: (error: Error) => void }> = []
 
   /**
    * @param container - A selector or element. If it is a canvas, Sandpit draws on it;
@@ -362,6 +362,8 @@ export class Sandpit<T extends ContextType = '2d'> {
   stop (): void {
     if (this.state === 'stopped') return
     this.state = 'stopped'
+    for (const { cancel } of this.pendingCaptures) cancel(new Error('Sandpit: stop() ran before the next frame, so there is nothing to save.'))
+    this.pendingCaptures = []
     cancelAnimationFrame(this.animationFrame)
     this.listeners.abort()
     this.resizeObserver?.disconnect()
@@ -385,7 +387,7 @@ export class Sandpit<T extends ContextType = '2d'> {
           resolve()
         }, 'image/png')
       }
-      if (this.state === 'running') this.pendingCaptures.push(capture)
+      if (this.state === 'running') this.pendingCaptures.push({ capture, cancel: reject })
       else capture()
     })
   }
@@ -414,7 +416,7 @@ export class Sandpit<T extends ContextType = '2d'> {
       const backdrop = backdropOf(this.canvas)
 
       for (let count = 0; count < frames; count++) {
-        if (this.state !== 'running') return
+        if (this.state !== 'running') throw new Error('Sandpit: stop() ran before the recording finished.')
         this.step(1000 / fps)
         // Copy the frame now, while WebGL still has it in its buffer
         frameContext.fillStyle = backdrop
@@ -451,7 +453,7 @@ export class Sandpit<T extends ContextType = '2d'> {
     this.frameCount++
     const captures = this.pendingCaptures
     this.pendingCaptures = []
-    for (const capture of captures) capture()
+    for (const { capture } of captures) capture()
     this.stats?.end()
   }
 

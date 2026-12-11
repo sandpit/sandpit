@@ -33,7 +33,7 @@ Methods:
 - `fill(color)`: fills the canvas with any CSS color, like `'#000'` or `'oklch(70% 0.1 200)'`. 2D only.
 - `clear()`: clears the canvas.
 - `save(name?)`: downloads the next frame as a PNG, named `sandpit.png` by default. It works for WebGL too.
-- `record(options?)`: records the loop as an MP4 and downloads it. Options: `format` (`'mp4'` or `'gif'`, default `'mp4'`), `frames` (default `90`), `fps` (default `30`), `width` (the largest width in pixels, default `640`), and `name` (default `'sandpit'`). While it records, the loop runs on a fixed clock, so `delta` is `1000 / fps` and the file has every frame. Browsers that cannot encode H.264 video make a GIF. GIFs of busy sketches can be large, so use a smaller `width` or `fps` for them. It returns a promise that resolves after the download starts.
+- `record(options?)`: records the loop as an MP4 and downloads it. Options: `format` (`'mp4'` or `'gif'`, default `'mp4'`), `frames` (default `90`), `fps` (default `30`), `width` (the largest width in pixels, default `640`), and `name` (default `'sandpit'`). While it records, the loop runs on a fixed clock, so `delta` is `1000 / fps` and the file has every frame. Browsers that cannot encode H.264 video make a GIF. The `<script>` build loads the MP4 encoder from jsDelivr the first time a sketch records. GIFs of busy sketches can be large, so use a smaller `width` or `fps` for them. It returns a promise that resolves after the download starts.
 - `random(seed?)`: returns a random function that gives the same sequence for the same seed.
 - `enableOrientation()`: see below.
 - `clearQueryString()`: removes the settings from the URL.

@@ -106,6 +106,9 @@ export interface SettingsPanel {
 /** Browsers limit how often a page can write to history, so wait for changes to settle. */
 const URL_WRITE_DELAY = 150
 
+/** How long a button shows that its task failed. */
+const FAILURE_DELAY = 2500
+
 export function createSettings (definitions: SettingsDefinitions, options: CreateSettingsOptions): SettingsPanel {
   const settings = Object.entries(definitions).map(([name, definition]) => normalize(name, definition))
   const params = new URLSearchParams(window.location.search)
@@ -160,24 +163,28 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
     }
 
     if (options.controls.clear !== false) pane.addButton({ title: 'clear' }).on('click', options.onClear)
-    if (options.controls.save !== false) {
-      pane.addButton({ title: 'save png' }).on('click', () => {
-        options.onSave().catch((error: unknown) => console.error(error))
-      })
-    }
-    if (options.controls.record === true) {
-      const button = pane.addButton({ title: 'record' })
+    // Runs a button's task. While it runs, the button is disabled and says so. If the
+    // task fails, the button says so for a moment, so a failure does not look like success.
+    const addTaskButton = (idle: string, busy: string, task: () => Promise<void>): void => {
+      const button = pane.addButton({ title: idle })
       button.on('click', () => {
         button.disabled = true
-        button.title = 'recording…'
-        options.onRecord()
-          .catch((error: unknown) => console.error(error))
-          .finally(() => {
+        button.title = busy
+        task().then(() => {
+          button.disabled = false
+          button.title = idle
+        }, (error: unknown) => {
+          console.error(error)
+          button.title = 'failed, see console'
+          setTimeout(() => {
             button.disabled = false
-            button.title = 'record'
-          })
+            button.title = idle
+          }, FAILURE_DELAY)
+        })
       })
     }
+    if (options.controls.save !== false) addTaskButton('save png', 'saving…', options.onSave)
+    if (options.controls.record === true) addTaskButton('record', 'recording…', options.onRecord)
     if (options.controls.reset !== false) {
       pane.addButton({ title: 'reset' }).on('click', () => {
         for (const setting of settings) values[setting.name] = setting.defaultValue

@@ -344,6 +344,24 @@ describe('save and record', () => {
     warn.mockRestore()
   })
 
+  test('save rejects when stop() runs before the next frame', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    const saved = sandpit.save()
+    sandpit.stop()
+    await expect(saved).rejects.toThrow(/before the next frame/)
+    expect(downloads).toEqual([])
+  })
+
+  test('record rejects when stop() runs before it finishes', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const instance = sandpit
+    instance.loop = ({ frame }) => { if (frame === 1) instance.stop() }
+    instance.start()
+    await expect(instance.record({ format: 'gif', frames: 5 })).rejects.toThrow(/before the recording finished/)
+    expect(downloads).toEqual([])
+  })
+
   test('record refuses a second recording at the same time', async () => {
     sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
     sandpit.start()
