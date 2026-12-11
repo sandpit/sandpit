@@ -41,12 +41,13 @@
     "prepublishOnly": "bun run check"
   },
   "dependencies": {
-    "lil-gui": "^0.21.0",
     "seedrandom": "^3.0.5",
-    "stats.js": "^0.17.0"
+    "stats.js": "^0.17.0",
+    "tweakpane": "4.0.5"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
+    "@tweakpane/core": "2.0.5",
     "@types/bun": "latest",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

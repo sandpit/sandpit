@@ -214,8 +214,8 @@ describe('settings', () => {
     settings.count = 120
     expect(settings.count).toBe(120)
     expect(change).toHaveBeenCalledWith('count', 120)
-    const input = document.querySelector<HTMLInputElement>('.lil-gui .lil-controller.lil-number input')
-    expect(input?.value).toBe('120')
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('.tp-dfwv input')]
+    expect(inputs.map((input) => input.value)).toContain('120')
 
     await sleep(200)
     const params = new URLSearchParams(window.location.search)
@@ -231,8 +231,8 @@ describe('settings', () => {
     const settings = sandpit.settings(definitions)
     expect(settings.count).toBe(9)
 
-    const button = [...document.querySelectorAll<HTMLButtonElement>('.lil-gui button')]
-      .find((element) => element.textContent === 'reset')
+    const button = [...document.querySelectorAll<HTMLButtonElement>('.tp-dfwv button')]
+      .find((element) => element.textContent?.trim() === 'reset')
     button?.click()
     expect(settings.count).toBe(50)
     expect(reset).toHaveBeenCalledTimes(1)
@@ -249,9 +249,9 @@ describe('settings', () => {
   test('stop removes the GUI', () => {
     sandpit = new Sandpit('#app', '2d')
     sandpit.settings(definitions)
-    expect(document.querySelector('.lil-gui')).not.toBeNull()
+    expect(document.querySelector('.tp-dfwv')).not.toBeNull()
     sandpit.stop()
-    expect(document.querySelector('.lil-gui')).toBeNull()
+    expect(document.querySelector('.tp-dfwv')).toBeNull()
   })
 })
 

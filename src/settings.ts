@@ -1,4 +1,4 @@
-import GUI, { type Controller } from 'lil-gui'
+import { Pane } from 'tweakpane'
 
 type Primitive = number | string | boolean
 
@@ -103,7 +103,7 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
   const settings = Object.entries(definitions).map(([name, definition]) => normalize(name, definition))
   const params = new URLSearchParams(window.location.search)
 
-  // lil-gui writes to this object, and the proxy below reads from it
+  // Tweakpane writes to this object, and the proxy below reads from it
   const values: Record<string, Primitive> = {}
   for (const setting of settings) {
     const param = params.get(setting.name)
@@ -124,44 +124,46 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
     }, URL_WRITE_DELAY)
   }
 
-  const gui = new GUI({ title: 'Settings' })
-  const controllers = new Map<string, Controller>()
+  // Keep small screens clear for the sketch
+  const pane = new Pane({ title: 'Settings', expanded: window.innerWidth > 767 })
+  // Each setting's refresh, which shows a value written in code and fires change
+  const refreshers = new Map<string, () => void>()
   for (const setting of settings) {
     const { name, choices, options: { color, min, max, step, editable } } = setting
-    const controller = color
-      ? gui.addColor(values, name)
+    const binding = pane.addBinding(values, name, color
+      ? { view: 'color' }
       : choices
-        ? gui.add(values, name, choices)
-        : gui.add(values, name, min, max, step)
-    if (editable === false) controller.disable()
-    controller.onChange((value: unknown) => {
+        ? {
+            options: Array.isArray(choices)
+              ? choices.map((choice) => ({ text: String(choice), value: choice }))
+              : choices,
+          }
+        : { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }), ...(step === undefined ? {} : { step }) })
+    if (editable === false) binding.disabled = true
+    binding.on('change', ({ value }) => {
       writeUrl()
       options.onChange(name, value)
     })
-    controllers.set(name, controller)
+    refreshers.set(name, () => binding.refresh())
   }
 
-  if (options.controls.clear !== false) gui.add({ clear: options.onClear }, 'clear')
+  if (options.controls.clear !== false) pane.addButton({ title: 'clear' }).on('click', options.onClear)
   if (options.controls.reset !== false) {
-    gui.add({
-      reset: () => {
-        for (const setting of settings) controllers.get(setting.name)?.setValue(setting.defaultValue)
-        options.onReset()
-      },
-    }, 'reset')
+    pane.addButton({ title: 'reset' }).on('click', () => {
+      for (const setting of settings) values[setting.name] = setting.defaultValue
+      // refresh() shows the defaults and fires change for each value that moved
+      pane.refresh()
+      options.onReset()
+    })
   }
-
-  // Keep small screens clear for the sketch
-  if (window.innerWidth <= 767) gui.close()
 
   writeUrl()
 
   const proxy = new Proxy(values, {
     set (target, name, value) {
-      const controller = typeof name === 'string' ? controllers.get(name) : undefined
-      // setValue updates the GUI and fires onChange, which writes the URL
-      if (controller) controller.setValue(value)
-      else Reflect.set(target, name, value)
+      Reflect.set(target, name, value)
+      // refresh() shows the new value and fires change, which writes the URL
+      if (typeof name === 'string') refreshers.get(name)?.()
       return true
     },
   })
@@ -176,7 +178,7 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
     },
     destroy: () => {
       clearTimeout(urlTimer)
-      gui.destroy()
+      pane.dispose()
     },
   }
 }

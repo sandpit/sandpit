@@ -94,7 +94,7 @@ Run them with `bun run dev`. See [Development](#development).
 
 ## Settings
 
-`sandpit.settings()` makes a settings panel (with [lil-gui](https://lil-gui.georgealways.com/)) and returns a live object of the values. Define each value once, then read it, and write it, from the same place.
+`sandpit.settings()` makes a settings panel (with [Tweakpane](https://tweakpane.github.io/docs/)) and returns a live object of the values. Define each value once, then read it, and write it, from the same place.
 
 ``` js
 const settings = sandpit.settings({
