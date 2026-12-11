@@ -5,11 +5,12 @@ A playground for creative coding using JavaScript and the canvas element.
 
 [![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit)
 
-![An example animation of Sandpit](https://sandpitjs.com/assets/images/animation.gif)
+![The flow field sketch: thousands of particles trace simplex noise in teal light](.github/images/flow-field.jpg)
 
 Sandpit gives you a canvas, a loop, input, and a settings panel, so you can get straight to making pretty things. Settings live in the URL, so you can share a sketch exactly as you see it by copying the link.
 
 - [Getting started](#getting-started)
+- [Sketches](#sketches)
 - [Settings](#settings)
 - [Hooks](#hooks)
 - [Properties and methods](#properties-and-methods)
@@ -69,6 +70,25 @@ For CodePen and friends, load the browser build. It adds a global `Sandpit`.
 ```
 
 Browser support: current versions of Chrome, Edge, Firefox, and Safari.
+
+
+
+## Sketches
+
+The [`site`](site) folder has ten sketches, and the source of each one is a good place to start. They use only Sandpit and the browser.
+
+- [Flow field](site/sketches/flow/main.ts): thousands of particles follow simplex noise.
+- [Domain warp](site/sketches/warp/main.ts): noise that warps noise, in a WebGL2 shader.
+- [Reaction–diffusion](site/sketches/reaction/main.ts): a Gray–Scott model on the GPU. Draw to seed it.
+- [Contours](site/sketches/contours/main.ts): marching squares over moving noise.
+- [Circle packing](site/sketches/packing/main.ts): a tap writes a new seed to the settings, and the URL.
+- [Wind tree](site/sketches/tree/main.ts): a seeded recursive tree in noisy wind.
+- [Dots](site/sketches/dots/main.ts): a grid of springs that the pointer pushes.
+- [Particles](site/sketches/particles/main.ts): seeded particles with vectors.
+- [Paint](site/sketches/paint/main.ts): multitouch drawing with pressure and symmetry.
+- [Marbles](site/sketches/marbles/main.ts): gravity from device tilt, with the pointer as a fallback.
+
+Run them with `bun run dev`. See [Development](#development).
 
 
 
@@ -281,6 +301,7 @@ Sandpit uses [Bun](https://bun.sh/).
 ``` shell
 bun install
 bun run dev        # the site and its sketches, at http://localhost:5173
+bun run build:site # build the site into dist-site
 bun test           # tests
 bun run check      # typecheck, tests, and build
 ```
