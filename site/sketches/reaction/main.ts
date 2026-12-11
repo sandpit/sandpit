@@ -2,9 +2,23 @@ import Sandpit from 'sandpit'
 import { createProgram, hexToRgb } from '../../gl'
 
 const sandpit = new Sandpit('#app', 'webgl2', { retina: false })
+/**
+ * Feed and kill rates, where small changes give very different patterns. Each preset
+ * also picks the steps and brush that suit it. Smear runs one step per frame, so a
+ * stroke fades slowly instead of growing into cells.
+ */
+const PATTERNS = {
+  Coral: { feed: 0.0545, kill: 0.062, steps: 12, brush: 14 },
+  Mitosis: { feed: 0.0367, kill: 0.0649, steps: 16, brush: 10 },
+  Worms: { feed: 0.078, kill: 0.061, steps: 12, brush: 14 },
+  Maze: { feed: 0.029, kill: 0.057, steps: 12, brush: 14 },
+  Smear: { feed: 0.0367, kill: 0.0649, steps: 1, brush: 54 },
+}
+type PatternName = keyof typeof PATTERNS
+const PATTERN_NAMES: readonly PatternName[] = ['Coral', 'Mitosis', 'Worms', 'Maze', 'Smear']
+
 const settings = sandpit.settings({
-  // Feed and kill rates. Small changes give very different patterns.
-  pattern: { value: { Coral: '0.0545 0.062', Mitosis: '0.0367 0.0649', Worms: '0.078 0.061', Maze: '0.029 0.057' } },
+  pattern: { value: PATTERN_NAMES },
   steps: { value: 12, min: 1, max: 30, step: 1 },
   brush: { value: 14, min: 2, max: 60, step: 1 },
   detail: { value: { Fine: 1, Medium: 2, Coarse: 3 } },
@@ -14,10 +28,13 @@ const settings = sandpit.settings({
 })
 
 const gl = sandpit.context
-// The simulation needs to draw into floating point textures
+// The simulation draws into 32-bit float textures. 16-bit floats round away the small
+// changes that Mitosis depends on, and its cells fade out instead of dividing.
 if (!gl.getExtension('EXT_color_buffer_float')) {
   throw new Error('This sketch needs EXT_color_buffer_float, which this browser does not support.')
 }
+// Smooth scaling of 32-bit textures is optional. Without it, the coarse detail levels look blocky.
+const filter = gl.getExtension('OES_texture_float_linear') ? gl.LINEAR : gl.NEAREST
 
 // One step of the Gray–Scott model. Red is chemical A, green is chemical B.
 const simulate = createProgram(gl, `#version 300 es
@@ -85,9 +102,9 @@ let size = { width: 1, height: 1 }
 function createBuffer (data: Float32Array): Buffer {
   const texture = gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D, texture)
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, size.width, size.height, 0, gl.RGBA, gl.FLOAT, data)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, size.width, size.height, 0, gl.RGBA, gl.FLOAT, data)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
   const framebuffer = gl.createFramebuffer()
@@ -130,6 +147,12 @@ sandpit.resize = restart
 sandpit.reset = restart
 sandpit.change = (name) => {
   if (name === 'seed' || name === 'detail') restart()
+  // Picking a pattern writes its steps and brush, which also updates the panel and the URL
+  if (name === 'pattern') {
+    const { steps, brush } = PATTERNS[settings.pattern]
+    settings.steps = steps
+    settings.brush = brush
+  }
 }
 
 const vertexArray = gl.createVertexArray()
@@ -138,7 +161,7 @@ let previous: [number, number] | undefined
 sandpit.loop = () => {
   if (!buffers) return
   const { input, height } = sandpit
-  const [feed = 0.0545, kill = 0.062] = settings.pattern.split(' ').map(Number)
+  const { feed, kill } = PATTERNS[settings.pattern]
 
   // The brush draws a line from the last pointer position, so fast strokes have no gaps
   let brush = 0
