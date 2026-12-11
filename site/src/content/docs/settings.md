@@ -33,4 +33,6 @@ Options for each setting:
 
 **Buttons.** The panel has a `clear` button, which clears the canvas, and a `reset` button, which restores every default and then calls your `reset` hook. Hide them with `sandpit.settings(definitions, { clear: false, reset: false })`.
 
+**Without the panel.** Use `new Sandpit('#app', '2d', { panel: false })` to hide the panel, for example when you publish a sketch. `settings()` still returns the values, reads the URL, and calls `change`, so your sketch code stays the same. Sandpit loads Tweakpane only when it shows the panel, so bundlers put it in a separate file, and sketches without the panel do not download it.
+
 Calling `settings()` again replaces the panel.

@@ -1,4 +1,4 @@
-import { Pane } from 'tweakpane'
+import type { Pane } from 'tweakpane'
 
 type Primitive = number | string | boolean
 
@@ -83,6 +83,7 @@ export function parseParam (setting: Setting, param: string): Primitive | undefi
 
 interface CreateSettingsOptions {
   queryable: boolean
+  panel: boolean
   controls: SettingsControls
   onChange: (name: string, value: unknown) => void
   onClear: () => void
@@ -124,46 +125,68 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
     }, URL_WRITE_DELAY)
   }
 
-  // Keep small screens clear for the sketch
-  const pane = new Pane({ title: 'Settings', expanded: window.innerWidth > 767 })
+  const names = new Set(settings.map((setting) => setting.name))
   // Each setting's refresh, which shows a value written in code and fires change
   const refreshers = new Map<string, () => void>()
-  for (const setting of settings) {
-    const { name, choices, options: { color, min, max, step, editable } } = setting
-    const binding = pane.addBinding(values, name, color
-      ? { view: 'color' }
-      : choices
-        ? {
-            options: Array.isArray(choices)
-              ? choices.map((choice) => ({ text: String(choice), value: choice }))
-              : choices,
-          }
-        : { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }), ...(step === undefined ? {} : { step }) })
-    if (editable === false) binding.disabled = true
-    binding.on('change', ({ value }) => {
-      writeUrl()
-      options.onChange(name, value)
-    })
-    refreshers.set(name, () => binding.refresh())
+  let shownPane: Pane | undefined
+  let destroyed = false
+
+  const buildPane = (tweakpane: typeof import('tweakpane')): Pane => {
+    // Keep small screens clear for the sketch
+    const pane = new tweakpane.Pane({ title: 'Settings', expanded: window.innerWidth > 767 })
+    for (const setting of settings) {
+      const { name, choices, options: { color, min, max, step, editable } } = setting
+      const binding = pane.addBinding(values, name, color
+        ? { view: 'color' }
+        : choices
+          ? {
+              options: Array.isArray(choices)
+                ? choices.map((choice) => ({ text: String(choice), value: choice }))
+                : choices,
+            }
+          : { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }), ...(step === undefined ? {} : { step }) })
+      if (editable === false) binding.disabled = true
+      binding.on('change', ({ value }) => {
+        writeUrl()
+        options.onChange(name, value)
+      })
+      refreshers.set(name, () => binding.refresh())
+    }
+
+    if (options.controls.clear !== false) pane.addButton({ title: 'clear' }).on('click', options.onClear)
+    if (options.controls.reset !== false) {
+      pane.addButton({ title: 'reset' }).on('click', () => {
+        for (const setting of settings) values[setting.name] = setting.defaultValue
+        // refresh() shows the defaults and fires change for each value that moved
+        pane.refresh()
+        options.onReset()
+      })
+    }
+    return pane
   }
 
-  if (options.controls.clear !== false) pane.addButton({ title: 'clear' }).on('click', options.onClear)
-  if (options.controls.reset !== false) {
-    pane.addButton({ title: 'reset' }).on('click', () => {
-      for (const setting of settings) values[setting.name] = setting.defaultValue
-      // refresh() shows the defaults and fires change for each value that moved
-      pane.refresh()
-      options.onReset()
-    })
+  // Tweakpane is most of the bundle size, so load it only when the sketch shows the panel.
+  // Bundlers put it in a separate chunk. The values work at once, before the panel shows.
+  if (options.panel) {
+    import('tweakpane')
+      .then((tweakpane) => { if (!destroyed) shownPane = buildPane(tweakpane) })
+      .catch((error: unknown) => console.error('Sandpit: could not load the settings panel.', error))
   }
 
   writeUrl()
 
   const proxy = new Proxy(values, {
     set (target, name, value) {
+      const changed = Reflect.get(target, name) !== value
       Reflect.set(target, name, value)
-      // refresh() shows the new value and fires change, which writes the URL
-      if (typeof name === 'string') refreshers.get(name)?.()
+      if (typeof name !== 'string' || !names.has(name) || !changed) return true
+      const refresh = refreshers.get(name)
+      // With a panel, refresh() shows the new value and fires change, which writes the URL
+      if (refresh) refresh()
+      else {
+        writeUrl()
+        options.onChange(name, value)
+      }
       return true
     },
   })
@@ -177,8 +200,9 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
       window.history.replaceState(window.history.state, '', url)
     },
     destroy: () => {
+      destroyed = true
       clearTimeout(urlTimer)
-      pane.dispose()
+      shownPane?.dispose()
     },
   }
 }
