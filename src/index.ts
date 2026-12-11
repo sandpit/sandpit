@@ -3,5 +3,5 @@ export type { ContextFor, ContextType, Frame, Input, Orientation, SandpitOptions
 export type { SettingDefinition, SettingOptions, Settings, SettingsControls, SettingsDefinitions, SettingValue } from './settings'
 export { Vector } from './vector'
 export * as Mathematics from './math'
-export { clamp, HALF_PI, lerp, map, QUARTER_PI, randomBetween, randomFrom, TWO_PI } from './math'
-export type { Random } from './math'
+export { clamp, createNoise, HALF_PI, lerp, map, QUARTER_PI, randomBetween, randomFrom, TWO_PI } from './math'
+export type { Noise, Random } from './math'

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { clamp, lerp, map, randomBetween, randomFrom, Vector } from '../src'
+import seedrandom from 'seedrandom'
+import { clamp, createNoise, lerp, map, randomBetween, randomFrom, Vector } from '../src'
 
 describe('Vector', () => {
   test('chains changes in place', () => {
@@ -43,5 +44,33 @@ describe('math', () => {
     expect(lerp(0, 10, 0.25)).toBe(2.5)
     expect(clamp(12, 0, 10)).toBe(10)
     expect(map(5, 0, 10, 100, 200)).toBe(150)
+  })
+})
+
+describe('createNoise', () => {
+  const sample = (noise: (x: number, y: number, z?: number) => number): number[] =>
+    Array.from({ length: 2000 }, (_, index) => noise(index * 0.37, index * 0.11, index * 0.05))
+
+  test('the same seed gives the same noise, and another seed does not', () => {
+    const first = sample(createNoise(seedrandom('a')))
+    expect(sample(createNoise(seedrandom('a')))).toEqual(first)
+    expect(sample(createNoise(seedrandom('b')))).not.toEqual(first)
+  })
+
+  test('stays in [-1, 1] and uses most of the range', () => {
+    const values = sample(createNoise(seedrandom('range')))
+    expect(Math.min(...values)).toBeGreaterThanOrEqual(-1)
+    expect(Math.max(...values)).toBeLessThanOrEqual(1)
+    expect(Math.max(...values)).toBeGreaterThan(0.6)
+    expect(Math.min(...values)).toBeLessThan(-0.6)
+  })
+
+  test('is smooth: nearby points give nearby values', () => {
+    const noise = createNoise(seedrandom('smooth'))
+    for (let index = 0; index < 500; index++) {
+      const x = index * 0.731
+      const y = index * 0.413
+      expect(Math.abs(noise(x, y) - noise(x + 0.001, y))).toBeLessThan(0.02)
+    }
   })
 })
