@@ -14,6 +14,11 @@ permissions:
 
 jobs:
   review:
+    # The reviewer is an AI agent with secrets, so it runs only on PRs that members of
+    # the sandpit org open from branches in this repo, never on PRs from forks or others
+    if: >-
+      contains(fromJSON('["OWNER", "MEMBER"]'), github.event.pull_request.author_association) &&
+      github.event.pull_request.head.repo.full_name == github.repository
     uses: superhighfives/control-room/.github/workflows/review.yml@main
     with:
       runtime: bun
