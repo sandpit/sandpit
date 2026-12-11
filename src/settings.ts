@@ -1,0 +1,182 @@
+import GUI, { type Controller } from 'lil-gui'
+
+type Primitive = number | string | boolean
+
+export interface SettingOptions {
+  min?: number
+  max?: number
+  step?: number
+  /** Shows a color picker. The value must be a CSS color string, like '#ff00ff'. */
+  color?: boolean
+  /** Ignores the value in the URL, and always starts from the default. */
+  sticky?: boolean
+  /** Set to `false` to show the setting in the GUI without letting people change it. */
+  editable?: boolean
+}
+
+/**
+ * A setting is a plain value (`speed: 2`), or an object with a `value` and options.
+ * An array or object `value` makes a dropdown; the first item is the default.
+ */
+export type SettingDefinition =
+  | Primitive
+  | ({ value: Primitive | readonly Primitive[] | Readonly<Record<string, Primitive>> } & SettingOptions)
+
+export type SettingsDefinitions = Readonly<Record<string, SettingDefinition>>
+
+type Widen<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean : T
+
+/** The type you read back for one setting definition. */
+export type SettingValue<D> =
+  D extends { value: readonly (infer U)[] } ? U
+    : D extends { value: infer V } ? (V extends Primitive ? Widen<V> : V[keyof V])
+      : Widen<D>
+
+/** The live settings object: read it in your sketch, and write to it to update the GUI. */
+export type Settings<D extends SettingsDefinitions> = { -readonly [K in keyof D]: SettingValue<D[K]> }
+
+export interface SettingsControls {
+  /** Show a button that clears the canvas. Defaults to `true`. */
+  clear?: boolean
+  /** Show a button that restores every default. Defaults to `true`. */
+  reset?: boolean
+}
+
+interface Setting {
+  name: string
+  defaultValue: Primitive
+  /** Dropdown values, when the setting is a dropdown. */
+  choices?: readonly Primitive[] | Readonly<Record<string, Primitive>>
+  options: SettingOptions
+}
+
+export function normalize (name: string, definition: SettingDefinition): Setting {
+  if (typeof definition !== 'object') return { name, defaultValue: definition, options: {} }
+  const { value, ...options } = definition
+  if (typeof value !== 'object') return { name, defaultValue: value, options }
+  const choices = Array.isArray(value) ? value : Object.values(value)
+  const first = choices[0]
+  if (first === undefined) throw new Error(`Sandpit: the setting "${name}" needs at least one option`)
+  return { name, defaultValue: first, choices: value, options }
+}
+
+/**
+ * Reads a URL parameter as the type of the setting, so `?count=0` is the number 0.
+ * Returns `undefined` when the parameter does not fit the setting.
+ */
+export function parseParam (setting: Setting, param: string): Primitive | undefined {
+  if (setting.choices) {
+    const values = Array.isArray(setting.choices) ? setting.choices : Object.values(setting.choices)
+    return values.find((choice) => String(choice) === param)
+  }
+  switch (typeof setting.defaultValue) {
+    case 'number': {
+      const number = Number(param)
+      return param.trim() !== '' && Number.isFinite(number) ? number : undefined
+    }
+    case 'boolean':
+      return param === 'true' ? true : param === 'false' ? false : undefined
+    default:
+      return param
+  }
+}
+
+interface CreateSettingsOptions {
+  queryable: boolean
+  controls: SettingsControls
+  onChange: (name: string, value: unknown) => void
+  onClear: () => void
+  onReset: () => void
+}
+
+export interface SettingsPanel {
+  values: Record<string, unknown>
+  /** Removes the setting names from the URL, and keeps other parameters. */
+  clearQueryString: () => void
+  destroy: () => void
+}
+
+/** Browsers limit how often a page can write to history, so wait for changes to settle. */
+const URL_WRITE_DELAY = 150
+
+export function createSettings (definitions: SettingsDefinitions, options: CreateSettingsOptions): SettingsPanel {
+  const settings = Object.entries(definitions).map(([name, definition]) => normalize(name, definition))
+  const params = new URLSearchParams(window.location.search)
+
+  // lil-gui writes to this object, and the proxy below reads from it
+  const values: Record<string, Primitive> = {}
+  for (const setting of settings) {
+    const param = params.get(setting.name)
+    const fromUrl = options.queryable && !setting.options.sticky && param !== null
+      ? parseParam(setting, param)
+      : undefined
+    values[setting.name] = fromUrl ?? setting.defaultValue
+  }
+
+  let urlTimer: ReturnType<typeof setTimeout> | undefined
+  const writeUrl = (): void => {
+    if (!options.queryable) return
+    clearTimeout(urlTimer)
+    urlTimer = setTimeout(() => {
+      const url = new URL(window.location.href)
+      for (const [name, value] of Object.entries(values)) url.searchParams.set(name, String(value))
+      window.history.replaceState(window.history.state, '', url)
+    }, URL_WRITE_DELAY)
+  }
+
+  const gui = new GUI({ title: 'Settings' })
+  const controllers = new Map<string, Controller>()
+  for (const setting of settings) {
+    const { name, choices, options: { color, min, max, step, editable } } = setting
+    const controller = color
+      ? gui.addColor(values, name)
+      : choices
+        ? gui.add(values, name, choices)
+        : gui.add(values, name, min, max, step)
+    if (editable === false) controller.disable()
+    controller.onChange((value: unknown) => {
+      writeUrl()
+      options.onChange(name, value)
+    })
+    controllers.set(name, controller)
+  }
+
+  if (options.controls.clear !== false) gui.add({ clear: options.onClear }, 'clear')
+  if (options.controls.reset !== false) {
+    gui.add({
+      reset: () => {
+        for (const setting of settings) controllers.get(setting.name)?.setValue(setting.defaultValue)
+        options.onReset()
+      },
+    }, 'reset')
+  }
+
+  // Keep small screens clear for the sketch
+  if (window.innerWidth <= 767) gui.close()
+
+  writeUrl()
+
+  const proxy = new Proxy(values, {
+    set (target, name, value) {
+      const controller = typeof name === 'string' ? controllers.get(name) : undefined
+      // setValue updates the GUI and fires onChange, which writes the URL
+      if (controller) controller.setValue(value)
+      else Reflect.set(target, name, value)
+      return true
+    },
+  })
+
+  return {
+    values: proxy,
+    clearQueryString: () => {
+      clearTimeout(urlTimer)
+      const url = new URL(window.location.href)
+      for (const setting of settings) url.searchParams.delete(setting.name)
+      window.history.replaceState(window.history.state, '', url)
+    },
+    destroy: () => {
+      clearTimeout(urlTimer)
+      gui.destroy()
+    },
+  }
+}
