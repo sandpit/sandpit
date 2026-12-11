@@ -5,11 +5,12 @@ A playground for creative coding using JavaScript and the canvas element.
 
 [![npm](https://img.shields.io/npm/v/sandpit.svg)](https://www.npmjs.com/package/sandpit)
 
-![An example animation of Sandpit](https://sandpitjs.com/assets/images/animation.gif)
+![The flow field sketch: thousands of particles trace simplex noise in teal light](.github/images/flow-field.jpg)
 
 Sandpit gives you a canvas, a loop, input, and a settings panel, so you can get straight to making pretty things. Settings live in the URL, so you can share a sketch exactly as you see it by copying the link.
 
 - [Getting started](#getting-started)
+- [Sketches](#sketches)
 - [Settings](#settings)
 - [Hooks](#hooks)
 - [Properties and methods](#properties-and-methods)
@@ -69,6 +70,25 @@ For CodePen and friends, load the browser build. It adds a global `Sandpit`.
 ```
 
 Browser support: current versions of Chrome, Edge, Firefox, and Safari.
+
+
+
+## Sketches
+
+The [`site`](site) folder has ten sketches, and the source of each one is a good place to start. They use only Sandpit and the browser.
+
+- [Flow field](site/sketches/flow/main.ts): thousands of particles follow simplex noise.
+- [Domain warp](site/sketches/warp/main.ts): noise that warps noise, in a WebGL2 shader.
+- [Reaction–diffusion](site/sketches/reaction/main.ts): a Gray–Scott model on the GPU. Draw to seed it.
+- [Contours](site/sketches/contours/main.ts): marching squares over moving noise.
+- [Circle packing](site/sketches/packing/main.ts): a tap writes a new seed to the settings, and the URL.
+- [Wind tree](site/sketches/tree/main.ts): a seeded recursive tree in noisy wind.
+- [Dots](site/sketches/dots/main.ts): a grid of springs that the pointer pushes.
+- [Particles](site/sketches/particles/main.ts): seeded particles with vectors.
+- [Paint](site/sketches/paint/main.ts): multitouch drawing with pressure and symmetry.
+- [Marbles](site/sketches/marbles/main.ts): gravity from device tilt, with the pointer as a fallback.
+
+Run them with `bun run dev`. See [Development](#development).
 
 
 
@@ -196,7 +216,7 @@ The latest reading is also in `sandpit.input.orientation`.
 ## Helpers
 
 ``` js
-import { Vector, randomBetween, randomFrom, lerp, clamp, map, TWO_PI, HALF_PI, QUARTER_PI } from 'sandpit'
+import { Vector, createNoise, randomBetween, randomFrom, lerp, clamp, map, TWO_PI, HALF_PI, QUARTER_PI } from 'sandpit'
 ```
 
 `Vector` is a 2D vector. Its methods change it in place and chain, so use `clone()` to keep the original:
@@ -217,13 +237,20 @@ randomBetween(0, sandpit.width, random)
 randomFrom(['red', 'green', 'blue'], random)
 ```
 
+`createNoise` makes smooth simplex noise, which gives values from -1 to 1 that change gradually. Leave out `z` for 2D noise, or use it as time to animate:
+
+``` js
+const noise = createNoise(sandpit.random('my-seed'))
+const angle = noise(x * 0.005, y * 0.005, elapsed / 4000) * Math.PI
+```
+
 The math helpers are also grouped as `Mathematics`, and the browser build has `Sandpit.Vector` and `Sandpit.Mathematics`.
 
 
 
 ## WebGL
 
-Use `'webgl'` or `'webgl2'`, and `sandpit.context` is the WebGL context. Sandpit sizes the drawing buffer and sets the viewport when the canvas changes size. See [the WebGL2 example](examples/webgl/main.ts).
+Use `'webgl'` or `'webgl2'`, and `sandpit.context` is the WebGL context. Sandpit sizes the drawing buffer and sets the viewport when the canvas changes size. See [the domain warp sketch](site/sketches/warp/main.ts).
 
 
 
@@ -245,7 +272,7 @@ function Sketch() {
 }
 ```
 
-`stop()` removes everything, so this works with StrictMode, which mounts components twice in development. Pass changing props into the sketch through refs. Most React apps own the URL, so `queryable: false` is a good default. See [the React example](examples/react/main.tsx) for a reusable `useSandpit` hook.
+`stop()` removes everything, so this works with StrictMode, which mounts components twice in development. Pass changing props into the sketch through refs. Most React apps own the URL, so `queryable: false` is a good default. See [the React example](site/react/main.tsx) for a reusable `useSandpit` hook.
 
 
 
@@ -273,10 +300,14 @@ Sandpit uses [Bun](https://bun.sh/).
 
 ``` shell
 bun install
-bun run dev        # the examples, at http://localhost:5173
+bun run dev        # the site and its sketches, at http://localhost:5173
+bun run build:site # build the site into dist-site
+bun run deploy     # build the site and deploy it to Cloudflare
 bun test           # tests
 bun run check      # typecheck, tests, and build
 ```
+
+Pushes to `main` deploy the site to [sandpitjs.com](https://sandpitjs.com/) after the checks pass. The deploy uses the `CLOUDFLARE_API_TOKEN` repository secret.
 
 [Contributions](CONTRIBUTING.md), [issues](https://github.com/sandpit/sandpit/issues), and seeing the rad stuff you've made are all 100% welcome.
 

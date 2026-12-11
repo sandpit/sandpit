@@ -10,7 +10,7 @@ Install stuff with [Bun](https://bun.sh/):
 
     bun install
 
-Run the examples, which use the source directly:
+Run the site and its sketches, which use the source directly:
 
     bun run dev
 

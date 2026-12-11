@@ -31,7 +31,9 @@
     "dist"
   ],
   "scripts": {
-    "dev": "vite examples",
+    "dev": "vite site",
+    "build:site": "vite build site",
+    "deploy": "bun run build:site && cf deploy dist-site",
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
@@ -51,6 +53,7 @@
     "@types/seedrandom": "^3.0.8",
     "@types/stats.js": "^0.17.4",
     "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsdown": "~0.23.9",

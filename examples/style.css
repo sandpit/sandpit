@@ -1,3 +1,0 @@
-html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 15px/1.5 system-ui, sans-serif; }
-#app { position: fixed; inset: 0; }
-.back { position: fixed; left: 12px; bottom: 12px; color: #aaa; z-index: 1; }

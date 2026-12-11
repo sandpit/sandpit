@@ -35,3 +35,5 @@ export function clamp (value: number, min: number, max: number): number {
 export function map (value: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
   return outMin + ((value - inMin) / (inMax - inMin)) * (outMax - outMin)
 }
+
+export { createNoise, type Noise } from './noise'
