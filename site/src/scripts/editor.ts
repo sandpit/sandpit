@@ -8,6 +8,8 @@ import { messageFrom } from './runner'
 
 const RUN_DELAY = 300
 const HASH_KEY = 'code'
+/** The most code a share link can hold. A small link can expand to a huge string. */
+const MAX_SHARED_BYTES = 256 * 1024
 
 const layout = document.querySelector<HTMLElement>('.editor')
 const input = document.querySelector<HTMLElement>('.editor-input')
@@ -45,7 +47,15 @@ async function decode (text: string): Promise<string> {
   const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'))
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  return new Response(stream).text()
+  const decoder = new TextDecoder()
+  let size = 0
+  let code = ''
+  for await (const chunk of stream) {
+    size += chunk.byteLength
+    if (size > MAX_SHARED_BYTES) throw new Error('The shared code is too large.')
+    code += decoder.decode(chunk, { stream: true })
+  }
+  return code + decoder.decode()
 }
 
 /** The code from a share link, then the code saved in this browser, then the original. */

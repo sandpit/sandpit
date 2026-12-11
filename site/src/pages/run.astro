@@ -33,8 +33,13 @@ import Base from '../layouts/Base.astro'
     window.addEventListener('error', (event) => send({ type: 'error', message: describe(event.error ?? event.message) }))
     window.addEventListener('unhandledrejection', (event) => send({ type: 'error', message: describe(event.reason) }))
 
+    // Run code only in a sandbox with its own origin. Another site could frame this page
+    // without a sandbox and send code, and that code would run with this site's origin.
+    // The sandbox header in _headers sets this origin too, however the page is framed.
+    const sandboxed = window.origin === 'null'
+
     window.addEventListener('message', (event) => {
-      if (event.source !== window.parent) return
+      if (!sandboxed || event.source !== window.parent) return
       const message = messageFrom(event.data)
       if (message?.type !== 'run') return
       try {
