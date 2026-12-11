@@ -8,7 +8,7 @@ const settings = sandpit.settings({
   scale: { value: 2.5, min: 0.5, max: 8, step: 0.1 },
   warp: { value: 4, min: 0, max: 8, step: 0.1 },
   palette: { value: ['Ink', 'Lava', 'Ocean', 'Acid'] },
-}, { clear: false })
+}, { clear: false, record: true })
 
 // Cosine palettes: color(t) = a + b * cos(2π(c * t + d)), after Inigo Quilez
 type Rgb = readonly [number, number, number]

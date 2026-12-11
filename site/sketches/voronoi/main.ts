@@ -13,7 +13,7 @@ const settings = sandpit.settings({
   detail: { value: ['Grid', 'Rings', 'Plain'] }, // the first item is the default
   weight: { value: 1, min: 0.5, max: 3, step: 0.25 },
   seed: 'voronoi',
-}, { clear: false })
+}, { clear: false, record: true })
 
 // Ink on ground. The accent marks the seeds and the cell you hold.
 const PALETTES: Record<string, { ground: string, ink: string, accent: string }> = {

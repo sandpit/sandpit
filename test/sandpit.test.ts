@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import Sandpit from '../src'
+import * as recorder from '../src/record'
 import type { FakeContext2D } from './setup'
 
 // Run animation frames by hand, so tests control time
@@ -284,6 +285,109 @@ describe('settings', () => {
     await sleep(200)
     expect(new URLSearchParams(window.location.search).get('count')).toBe('120')
     expect(document.querySelector('.tp-dfwv')).toBeNull()
+  })
+})
+
+describe('save and record', () => {
+  let downloads: string[] = []
+  beforeEach(() => {
+    downloads = []
+    HTMLCanvasElement.prototype.toBlob = function (callback: BlobCallback, type?: string) {
+      callback(new Blob(['pixels'], { type: type ?? 'image/png' }))
+    }
+    URL.createObjectURL = () => 'blob:sandpit'
+    URL.revokeObjectURL = () => {}
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) { downloads.push(this.download) }
+  })
+
+  test('save captures the next frame right after loop draws it', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const order: string[] = []
+    sandpit.loop = () => order.push('loop')
+    const toBlob = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, ...args: Parameters<typeof toBlob>) {
+      order.push('capture')
+      toBlob.apply(this, args)
+    }
+    sandpit.start()
+    const saved = sandpit.save('flow')
+    expect(order).toEqual([])
+    runFrame(0)
+    await saved
+    expect(order).toEqual(['loop', 'capture'])
+    expect(downloads).toEqual(['flow.png'])
+  })
+
+  test('record runs the loop on a fixed clock, then goes back to animation frames', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const timings: Array<[number, number, number]> = []
+    sandpit.loop = ({ frame, elapsed, delta }) => timings.push([frame, elapsed, delta])
+    sandpit.start()
+    runFrame(1000)
+    await sandpit.record({ format: 'gif', frames: 3, fps: 20, name: 'loop' })
+
+    expect(timings).toEqual([[0, 0, 0], [1, 50, 50], [2, 100, 50], [3, 150, 50]])
+    expect(downloads).toEqual(['loop.gif'])
+    // The clock starts again from the recording, so elapsed does not jump
+    runFrame(9000)
+    runFrame(9016)
+    expect(timings.slice(-2)).toEqual([[4, 150, 0], [5, 166, 16]])
+  })
+
+  test('record makes a GIF when the browser cannot encode video', async () => {
+    // happy-dom has no WebCodecs, like a browser without H.264 encoding
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    await sandpit.record({ frames: 1 })
+    expect(downloads).toEqual(['sandpit.gif'])
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/cannot encode H.264/))
+    warn.mockRestore()
+  })
+
+  test('save rejects when stop() runs before the next frame', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    const saved = sandpit.save()
+    sandpit.stop()
+    await expect(saved).rejects.toThrow(/before the next frame/)
+    expect(downloads).toEqual([])
+  })
+
+  test('record rejects when stop() runs before it finishes', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const instance = sandpit
+    instance.loop = ({ frame }) => { if (frame === 1) instance.stop() }
+    instance.start()
+    await expect(instance.record({ format: 'gif', frames: 5 })).rejects.toThrow(/before the recording finished/)
+    expect(downloads).toEqual([])
+  })
+
+  test('record cancels the encoder when it fails, and keeps the first error', async () => {
+    const cancel = mock(async () => { throw new Error('cancel failed') })
+    const createEncoder = spyOn(recorder, 'createEncoder').mockImplementation(async () => ({
+      format: 'mp4',
+      add: async () => {},
+      finish: async () => { throw new Error('finish failed') },
+      cancel,
+    }))
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    await expect(sandpit.record({ frames: 2 })).rejects.toThrow('finish failed')
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith('Sandpit: could not cancel the encoder.', expect.any(Error))
+    expect(downloads).toEqual([])
+    createEncoder.mockRestore()
+    warn.mockRestore()
+  })
+
+  test('record refuses a second recording at the same time', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    const first = sandpit.record({ format: 'gif', frames: 2 })
+    await expect(sandpit.record()).rejects.toThrow(/already running/)
+    await first
   })
 })
 

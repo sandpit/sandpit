@@ -25,6 +25,7 @@ HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type
     getImageData: (_x: number, _y: number, width: number, height: number) =>
       ({ data: new Uint8ClampedArray(width * height * 4), width, height }),
     putImageData: record('putImageData'),
+    drawImage: record('drawImage'),
   }
   return context
 } as HTMLCanvasElement['getContext']

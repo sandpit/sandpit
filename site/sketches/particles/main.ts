@@ -8,7 +8,7 @@ const settings = sandpit.settings({
   tint: { value: '#7cf0ff', color: true },
   trails: true,
   seed: 'sandpit',
-})
+}, { record: true })
 
 interface Particle { position: Vector, velocity: Vector }
 let particles: Particle[] = []

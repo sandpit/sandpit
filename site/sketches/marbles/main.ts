@@ -12,7 +12,7 @@ const settings = sandpit.settings({
   refraction: { value: 1, min: 0, max: 2, step: 0.05 },
   palette: { value: ['Glass', 'Candy', 'Mono'] },
   seed: 'marbles',
-}, { clear: false })
+}, { clear: false, record: true })
 
 // Four colors each. They light the floor and tint the glass.
 const PALETTES = {

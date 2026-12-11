@@ -7,7 +7,7 @@ const settings = sandpit.settings({
   mirror: true,
   pressure: true,
   palette: { value: { Neon: 180, Sunset: 10, Forest: 110, Violet: 290 } },
-})
+}, { record: true })
 
 const BACKGROUND = '#0b0b0e'
 const paper = (): void => sandpit.fill(BACKGROUND)

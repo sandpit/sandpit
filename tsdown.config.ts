@@ -1,4 +1,9 @@
 import { defineConfig, type UserConfigExport } from 'tsdown'
+import mediabunny from './node_modules/mediabunny/package.json' with { type: 'json' }
+
+// A <script> build cannot split files, and Mediabunny would make it six times larger.
+// So that build loads it from jsDelivr, at the installed version, only when a sketch records.
+const MEDIABUNNY_URL = `https://cdn.jsdelivr.net/npm/mediabunny@${mediabunny.version}/+esm`
 
 const config: UserConfigExport = defineConfig([
   // ESM for bundlers. Dependencies stay external so apps can dedupe them.
@@ -15,8 +20,8 @@ const config: UserConfigExport = defineConfig([
     platform: 'browser',
     globalName: 'Sandpit',
     minify: true,
-    deps: { alwaysBundle: [/.*/], onlyBundle: false },
-    outputOptions: { exports: 'default' },
+    deps: { alwaysBundle: [/^(?!mediabunny$)/], neverBundle: ['mediabunny'], onlyBundle: false },
+    outputOptions: { exports: 'default', paths: { mediabunny: MEDIABUNNY_URL } },
   },
 ])
 

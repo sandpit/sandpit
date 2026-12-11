@@ -6,6 +6,7 @@
     "declaration": false,
     "paths": { "sandpit": ["../src/index.ts"] }
   },
-  "include": [".", ".astro/types.d.ts"],
+  // The library imports gifenc, which has its types in src
+  "include": [".", ".astro/types.d.ts", "../src/gifenc.d.ts"],
   "exclude": ["dist", ".astro/collections"]
 }

@@ -25,7 +25,7 @@ const settings = sandpit.settings({
   tint: { value: '#ffc46b', color: true },
   background: { value: '#0b1020', color: true },
   seed: 'reaction',
-})
+}, { record: true })
 
 const gl = sandpit.context
 // The simulation draws into 32-bit float textures. 16-bit floats round away the small

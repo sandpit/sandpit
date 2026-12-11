@@ -41,6 +41,8 @@
     "prepublishOnly": "bun run check"
   },
   "dependencies": {
+    "gifenc": "^1.0.3",
+    "mediabunny": "^1.66.6",
     "seedrandom": "^3.0.5",
     "stats.js": "^0.17.0",
     "tweakpane": "4.0.5"
