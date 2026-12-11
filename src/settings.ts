@@ -42,7 +42,7 @@ export interface SettingsControls {
   reset?: boolean
   /** Show a button that downloads the canvas as a PNG. Defaults to `true`. */
   save?: boolean
-  /** Show a button that records a GIF with the default options. Defaults to `false`. */
+  /** Show a button that records an MP4 with the default options of `record()`. Defaults to `false`. */
   record?: boolean
 }
 
@@ -166,7 +166,7 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
       })
     }
     if (options.controls.record === true) {
-      const button = pane.addButton({ title: 'record gif' })
+      const button = pane.addButton({ title: 'record' })
       button.on('click', () => {
         button.disabled = true
         button.title = 'recording…'
@@ -174,7 +174,7 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
           .catch((error: unknown) => console.error(error))
           .finally(() => {
             button.disabled = false
-            button.title = 'record gif'
+            button.title = 'record'
           })
       })
     }

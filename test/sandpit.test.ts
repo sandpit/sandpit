@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import Sandpit from '../src'
 import type { FakeContext2D } from './setup'
 
@@ -323,7 +323,7 @@ describe('save and record', () => {
     sandpit.loop = ({ frame, elapsed, delta }) => timings.push([frame, elapsed, delta])
     sandpit.start()
     runFrame(1000)
-    await sandpit.record({ frames: 3, fps: 20, name: 'loop' })
+    await sandpit.record({ format: 'gif', frames: 3, fps: 20, name: 'loop' })
 
     expect(timings).toEqual([[0, 0, 0], [1, 50, 50], [2, 100, 50], [3, 150, 50]])
     expect(downloads).toEqual(['loop.gif'])
@@ -333,10 +333,21 @@ describe('save and record', () => {
     expect(timings.slice(-2)).toEqual([[4, 150, 0], [5, 166, 16]])
   })
 
+  test('record makes a GIF when the browser cannot encode video', async () => {
+    // happy-dom has no WebCodecs, like a browser without H.264 encoding
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    await sandpit.record({ frames: 1 })
+    expect(downloads).toEqual(['sandpit.gif'])
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/cannot encode H.264/))
+    warn.mockRestore()
+  })
+
   test('record refuses a second recording at the same time', async () => {
     sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
     sandpit.start()
-    const first = sandpit.record({ frames: 2 })
+    const first = sandpit.record({ format: 'gif', frames: 2 })
     await expect(sandpit.record()).rejects.toThrow(/already running/)
     await first
   })

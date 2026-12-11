@@ -10,6 +10,7 @@ import {
   type SettingsDefinitions,
   type SettingsPanel,
 } from './settings'
+import { createEncoder, type RecordFormat } from './record'
 import { Vector } from './vector'
 
 export type ContextType = '2d' | 'webgl' | 'webgl2'
@@ -47,13 +48,15 @@ export interface SandpitOptions {
 }
 
 export interface RecordOptions {
+  /** `'mp4'` (the default) or `'gif'`. Browsers that cannot encode H.264 video make a GIF. */
+  format?: RecordFormat
   /** How many frames to record. Defaults to 90. */
   frames?: number
-  /** Frames per second in the GIF. Defaults to 30. */
+  /** Frames per second. Defaults to 30. */
   fps?: number
-  /** The largest GIF width in pixels. Sandpit scales the canvas down to fit. Defaults to 640. */
+  /** The largest width in pixels. Sandpit scales the canvas down to fit. Defaults to 640. */
   width?: number
-  /** The file name, without `.gif`. Defaults to `'sandpit'`. */
+  /** The file name, without the extension. Defaults to `'sandpit'`. */
   name?: string
 }
 
@@ -66,7 +69,7 @@ function download (blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-/** The color behind the canvas, so transparent pixels look the same in a GIF, which has no partial transparency. */
+/** The color behind the canvas. Videos and GIFs cannot keep partial transparency, so frames get this backdrop. */
 function backdropOf (element: Element | null): string {
   for (; element; element = element.parentElement) {
     const color = getComputedStyle(element).backgroundColor
@@ -388,44 +391,40 @@ export class Sandpit<T extends ContextType = '2d'> {
   }
 
   /**
-   * Records the loop as a GIF and downloads it. While it records, the loop runs on a
-   * fixed clock (`delta` is `1000 / fps`), so the GIF has every frame, however long each
-   * frame takes to encode. Resolves after the download starts.
+   * Records the loop as an MP4 (or a GIF) and downloads it. While it records, the loop
+   * runs on a fixed clock (`delta` is `1000 / fps`), so the file has every frame, however
+   * long each frame takes to encode. Resolves after the download starts.
    */
   async record (options: RecordOptions = {}): Promise<void> {
-    const { frames = 90, fps = 30, width = 640, name = 'sandpit' } = options
+    const { format = 'mp4', frames = 90, fps = 30, width = 640, name = 'sandpit' } = options
     if (this.state !== 'running') throw new Error('Sandpit: call start() before record().')
     if (this.recording) throw new Error('Sandpit: a recording is already running.')
     this.recording = true
     cancelAnimationFrame(this.animationFrame)
     try {
-      // gifenc is only for recording, so load it only when a sketch records
-      const { GIFEncoder, quantize, applyPalette } = await import('gifenc')
       const scale = Math.min(1, width / this.canvas.width)
+      // H.264 needs an even width and height
+      const even = (size: number): number => Math.max(2, Math.round(size * scale / 2) * 2)
       const frameCanvas = document.createElement('canvas')
-      frameCanvas.width = Math.max(1, Math.round(this.canvas.width * scale))
-      frameCanvas.height = Math.max(1, Math.round(this.canvas.height * scale))
+      frameCanvas.width = even(this.canvas.width)
+      frameCanvas.height = even(this.canvas.height)
       const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true })
       if (!frameContext) throw new Error('Sandpit: the browser could not make a canvas to record with.')
+      const encoder = await createEncoder(format, frameCanvas, frameContext, fps)
       const backdrop = backdropOf(this.canvas)
-      const gif = GIFEncoder()
-      const delay = 1000 / fps
 
       for (let count = 0; count < frames; count++) {
         if (this.state !== 'running') return
-        this.step(delay)
+        this.step(1000 / fps)
         // Copy the frame now, while WebGL still has it in its buffer
         frameContext.fillStyle = backdrop
         frameContext.fillRect(0, 0, frameCanvas.width, frameCanvas.height)
         frameContext.drawImage(this.canvas, 0, 0, frameCanvas.width, frameCanvas.height)
-        const { data } = frameContext.getImageData(0, 0, frameCanvas.width, frameCanvas.height)
-        const palette = quantize(data, 256)
-        gif.writeFrame(applyPalette(data, palette), frameCanvas.width, frameCanvas.height, { palette, delay })
+        await encoder.add()
         // Let the page update and take input between frames
         await new Promise((resolve) => setTimeout(resolve))
       }
-      gif.finish()
-      download(new Blob([gif.bytes()], { type: 'image/gif' }), `${name}.gif`)
+      download(await encoder.finish(), `${name}.${encoder.format}`)
     } finally {
       this.recording = false
       if (this.state === 'running') {
