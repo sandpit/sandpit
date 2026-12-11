@@ -8,7 +8,7 @@ const settings = sandpit.settings({
   stiffness: { value: 0.05, min: 0.005, max: 0.2, step: 0.005 },
   damping: { value: 0.1, min: 0.01, max: 0.5, step: 0.01 },
   hue: { value: 190, min: 0, max: 360, step: 1 },
-}, { clear: false })
+}, { clear: false, record: true })
 
 // Each dot is a spring: it is pushed away by the pointer and pulled back to its home
 let homeX = new Float32Array(0)

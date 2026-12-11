@@ -8,7 +8,7 @@ const settings = sandpit.settings({
   speed: { value: 0.4, min: 0, max: 2, step: 0.05 },
   hue: { value: 200, min: 0, max: 360, step: 1 },
   seed: 'contours',
-}, { clear: false })
+}, { clear: false, record: true })
 
 /**
  * Marching squares: each cell's four corners are above or below the level, which

@@ -8,7 +8,7 @@ const settings = sandpit.settings({
   smallest: { value: 2, min: 1, max: 10, step: 0.5 },
   largest: { value: 140, min: 10, max: 400, step: 5 },
   seed: 'packing',
-}, { clear: false })
+}, { clear: false, record: true })
 
 const PALETTES = {
   Sunset: { background: '#1a1020', colors: ['#ff6b6b', '#ffd166', '#f78c6b', '#ef476f', '#fff1d0'] },

@@ -8,7 +8,7 @@ const settings = sandpit.settings({
   fade: { value: 0.03, min: 0, max: 0.2, step: 0.005 },
   palette: { value: { Aurora: 150, Ember: 15, Lagoon: 195, Orchid: 290 } },
   seed: 'flow',
-})
+}, { record: true })
 
 const BACKGROUND = '#0a0a0b'
 // Particles are drawn in a few color groups, one path each, which is much faster than one path per particle
