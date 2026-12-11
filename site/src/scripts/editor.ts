@@ -2,6 +2,7 @@ import { javascript } from '@codemirror/lang-javascript'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { EditorView } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
+import { pierreDark } from '@pierre/highlights'
 import { basicSetup } from 'codemirror'
 import { transform } from 'sucrase'
 import { messageFrom } from './runner'
@@ -130,7 +131,7 @@ function run (code: string): void {
 }
 
 const theme = EditorView.theme({
-  '&': { height: '100%', backgroundColor: 'transparent', color: '#d4d4d4', fontSize: '13px' },
+  '&': { height: '100%', backgroundColor: 'transparent', color: pierreDark.style['editor.foreground'] ?? '#fafafa', fontSize: '13px' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.7' },
   '.cm-content': { padding: '16px 0', caretColor: '#ffffff' },
   '.cm-line': { padding: '0 clamp(16px, 3vw, 32px) 0 8px' },
@@ -143,13 +144,30 @@ const theme = EditorView.theme({
   '.cm-tooltip': { backgroundColor: '#141414', border: '1px solid #2e2e2e' },
 }, { dark: true })
 
-// The same grays as the code blocks in the docs
+/** A token color from Pierre's dark theme, which the docs show when you hover a code block. */
+function pierre (scope: string): string {
+  const value = pierreDark.style.syntax?.[scope]
+  const color = typeof value === 'string' ? value : value?.color
+  if (!color) throw new Error(`Pierre's theme has no color for "${scope}"`)
+  return color
+}
+
+// The same colors as the code blocks in the docs, mapped from CodeMirror's tokens to Pierre's
 const highlight = HighlightStyle.define([
-  { tag: tags.comment, color: '#7a7a7a' },
-  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: '#8a8a8a' },
-  { tag: [tags.keyword, tags.definitionKeyword, tags.moduleKeyword, tags.controlKeyword, tags.operatorKeyword], color: '#ffffff' },
-  { tag: [tags.punctuation, tags.operator, tags.bracket], color: '#8a8a8a' },
-  { tag: [tags.number, tags.bool, tags.null], color: '#ededed' },
+  { tag: tags.comment, color: pierre('comment') },
+  { tag: [tags.string, tags.special(tags.string)], color: pierre('string') },
+  { tag: tags.regexp, color: pierre('string.regex') },
+  { tag: [tags.keyword, tags.definitionKeyword, tags.moduleKeyword, tags.controlKeyword, tags.operatorKeyword], color: pierre('keyword') },
+  { tag: tags.operator, color: pierre('operator') },
+  { tag: [tags.punctuation, tags.separator, tags.bracket], color: pierre('punctuation') },
+  { tag: tags.number, color: pierre('number') },
+  { tag: tags.bool, color: pierre('boolean') },
+  { tag: tags.null, color: pierre('constant') },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: pierre('function.method') },
+  { tag: [tags.typeName, tags.className], color: pierre('type') },
+  { tag: [tags.variableName, tags.definition(tags.variableName)], color: pierre('variable') },
+  { tag: [tags.propertyName, tags.definition(tags.propertyName)], color: pierre('property') },
+  { tag: tags.self, color: pierre('variable.special') },
 ])
 
 async function start (): Promise<void> {
