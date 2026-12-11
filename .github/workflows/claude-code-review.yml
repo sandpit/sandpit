@@ -1,0 +1,28 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+# A called workflow can only narrow these, so the review needs them here
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  review:
+    uses: superhighfives/control-room/.github/workflows/review.yml@main
+    with:
+      runtime: bun
+      setup_command: bun install --frozen-lockfile
+      # The library checks. CI also typechecks and builds the site, which needs Node.
+      verify_commands: |
+        bunx tsc --noEmit
+        bun test
+    # Name each secret. Do not use `secrets: inherit`, which gives the reviewer every secret.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
