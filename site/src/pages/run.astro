@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro'
+---
+
+<Base title="Sandpit">
+  <meta slot="head" name="robots" content="noindex" />
+  <div id="app"></div>
+  <style is:global>
+    /* There is no site header here, so the panel moves up */
+    .tp-dfwv { top: 12px !important; right: 12px !important; }
+  </style>
+  <script>
+    // The editor runs code here, in a sandboxed iframe with its own origin. So a shared
+    // link cannot reach the site's storage. The code arrives as CommonJS, and this page
+    // gives it the modules a sketch can import.
+    import * as sandpit from 'sandpit'
+    import * as gl from '../../gl'
+    import { messageFrom, type RunnerMessage } from '../scripts/runner'
+
+    // Sucrase's CommonJS output treats a module without __esModule as a default export
+    const modules: Record<string, unknown> = {
+      sandpit: { __esModule: true, ...sandpit },
+      '../../gl': { __esModule: true, ...gl },
+    }
+
+    function require (name: string): unknown {
+      if (name in modules) return modules[name]
+      throw new Error(`Cannot import "${name}". A sketch here can import 'sandpit' and '../../gl'.`)
+    }
+
+    const send = (message: RunnerMessage): void => window.parent.postMessage(message, '*')
+    const describe = (error: unknown): string => error instanceof Error ? error.message : String(error)
+    window.addEventListener('error', (event) => send({ type: 'error', message: describe(event.error ?? event.message) }))
+    window.addEventListener('unhandledrejection', (event) => send({ type: 'error', message: describe(event.reason) }))
+
+    // Run code only in a sandbox with its own origin. Another site could frame this page
+    // without a sandbox and send code, and that code would run with this site's origin.
+    // The sandbox header in _headers sets this origin too, however the page is framed.
+    const sandboxed = window.origin === 'null'
+
+    window.addEventListener('message', (event) => {
+      if (!sandboxed || event.source !== window.parent) return
+      const message = messageFrom(event.data)
+      if (message?.type !== 'run') return
+      try {
+        const module = { exports: {} }
+        // The code is the person's own sketch, and this origin has nothing else to reach
+        new Function('require', 'module', 'exports', message.code)(require, module, module.exports)
+        send({ type: 'ran' })
+      } catch (error) {
+        send({ type: 'failed', message: describe(error) })
+      }
+    })
+
+    send({ type: 'ready' })
+  </script>
+</Base>

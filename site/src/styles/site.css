@@ -63,11 +63,12 @@ a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .frame h1 span { color: var(--muted); }
 .frame p { margin: 0 0 12px; color: var(--muted); }
 .frame .frame-hint { color: var(--text); }
-.frame > a:last-child { color: var(--muted); }
+.frame .frame-links { display: flex; gap: 20px; margin: 0; }
+.frame .frame-links a { color: var(--muted); }
 
 @media (width <= 640px) {
   .frame { padding: 10px 12px; }
-  .frame p:not(.frame-hint) { display: none; }
+  .frame p:not(.frame-hint, .frame-links) { display: none; }
 }
 
 /* Tweakpane, in the site's colors: square, flat, and monospace */

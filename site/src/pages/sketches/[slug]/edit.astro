@@ -1,0 +1,27 @@
+---
+import Base from '../../../layouts/Base.astro'
+import Editor from '../../../components/Editor.astro'
+import { sketches, type SketchInfo } from '../../../sketches'
+
+export function getStaticPaths () {
+  return sketches.map((sketch) => ({ params: { slug: sketch.slug }, props: { sketch } }))
+}
+
+// The editor starts from the same file that the sketch page runs
+const sources = import.meta.glob<string>('../../../../sketches/*/main.ts', { query: '?raw', import: 'default', eager: true })
+
+interface Props { sketch: SketchInfo }
+const { sketch } = Astro.props
+const code = sources[`../../../../sketches/${sketch.slug}/main.ts`]
+if (code === undefined) throw new Error(`No source for the sketch "${sketch.slug}"`)
+---
+
+<Base title={`Edit ${sketch.title} · Sandpit`} description={sketch.description}>
+  <Editor
+    code={code}
+    storageKey={`sandpit:edit:${sketch.slug}`}
+    title={`${sketch.slug}/main.ts`}
+    current="sketches"
+    back={{ href: `/sketches/${sketch.slug}/`, text: '← back' }}
+  />
+</Base>

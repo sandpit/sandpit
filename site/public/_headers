@@ -1,0 +1,9 @@
+# The editor runs code in a sandboxed iframe, which has its own origin. Module
+# scripts from another origin need CORS, so the built scripts allow any origin.
+/_astro/*
+  Access-Control-Allow-Origin: *
+
+# The editor's runner page runs code from shared links. The sandbox applies even when
+# another site frames the page, so the code never gets this site's origin.
+/run/*
+  Content-Security-Policy: sandbox allow-scripts allow-downloads

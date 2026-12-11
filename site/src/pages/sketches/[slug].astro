@@ -24,7 +24,7 @@ const source = `https://github.com/sandpit/sandpit/blob/main/site/sketches/${ske
     <h1><span>{number}</span>  {sketch.title.toLowerCase()}</h1>
     <p>{sketch.description}</p>
     <p class="frame-hint">{sketch.hint}</p>
-    <a href={source}>view source →</a>
+    <p class="frame-links"><a href={`/sketches/${sketch.slug}/edit/`}>edit →</a> <a href={source}>source →</a></p>
   </section>
   <script>
     // Each sketch is its own module, so a page loads only its sketch

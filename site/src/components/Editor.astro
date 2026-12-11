@@ -1,0 +1,47 @@
+---
+import Header from './Header.astro'
+import '../styles/editor.css'
+
+interface Props {
+  /** The code the editor starts with, and goes back to on reset. */
+  code: string
+  /** Where the browser keeps edits to this page. */
+  storageKey: string
+  title: string
+  current: 'sketches' | 'play'
+  /** A link back to the page this code comes from. */
+  back?: { href: string, text: string }
+}
+
+const { code, storageKey, title, current, back } = Astro.props
+// A JSON script tag ends at the first "</script", so escape every "<"
+const data = JSON.stringify({ code, storageKey }).replaceAll('<', '\\u003c')
+---
+
+<div class="editor-page">
+  <Header current={current} />
+  <div class="editor" data-view="code">
+    <div class="editor-tabs" role="tablist" aria-label="View">
+      <button type="button" role="tab" data-show="code" aria-selected="true">code</button>
+      <button type="button" role="tab" data-show="sketch" aria-selected="false">sketch</button>
+    </div>
+    <section class="editor-code" aria-label="Code">
+      <div class="editor-title">
+        <h1>{title}</h1>
+        {back && <a href={back.href}>{back.text}</a>}
+      </div>
+      <div class="editor-input"></div>
+      <div class="editor-bar">
+        <output class="editor-status" aria-live="polite">loading</output>
+        <button type="button" data-action="share">share</button>
+        <button type="button" data-action="reset">reset</button>
+      </div>
+    </section>
+    <section class="editor-sketch" aria-label="Sketch"></section>
+  </div>
+  <script type="application/json" id="editor-data" set:html={data}></script>
+</div>
+
+<script>
+  import '../scripts/editor'
+</script>

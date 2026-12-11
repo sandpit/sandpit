@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro'
+import Editor from '../components/Editor.astro'
+import template from '../../play/main.ts?raw'
+---
+
+<Base title="Play · Sandpit" description="Write a sketch in the browser, and see it run as you type.">
+  <Editor code={template} storageKey="sandpit:play" title="play" current="play" />
+</Base>
