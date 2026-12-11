@@ -6,6 +6,8 @@ export interface FrameEncoder {
   /** Encodes the canvas as it looks now. */
   add: () => Promise<void>
   finish: () => Promise<Blob>
+  /** Stops encoding and frees the encoder, when a recording ends early. */
+  cancel: () => Promise<void>
 }
 
 /**
@@ -43,6 +45,7 @@ export async function createEncoder (
       gif.finish()
       return new Blob([gif.bytes()], { type: 'image/gif' })
     },
+    cancel: async () => {},
   }
 }
 
@@ -65,5 +68,6 @@ async function createMp4Encoder (canvas: HTMLCanvasElement, fps: number): Promis
       if (!target.buffer) throw new Error('Sandpit: the MP4 encoder made no data.')
       return new Blob([target.buffer], { type: 'video/mp4' })
     },
+    cancel: () => output.cancel(),
   }
 }

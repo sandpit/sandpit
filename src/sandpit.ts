@@ -415,16 +415,21 @@ export class Sandpit<T extends ContextType = '2d'> {
       const encoder = await createEncoder(format, frameCanvas, frameContext, fps)
       const backdrop = backdropOf(this.canvas)
 
-      for (let count = 0; count < frames; count++) {
-        if (this.state !== 'running') throw new Error('Sandpit: stop() ran before the recording finished.')
-        this.step(1000 / fps)
-        // Copy the frame now, while WebGL still has it in its buffer
-        frameContext.fillStyle = backdrop
-        frameContext.fillRect(0, 0, frameCanvas.width, frameCanvas.height)
-        frameContext.drawImage(this.canvas, 0, 0, frameCanvas.width, frameCanvas.height)
-        await encoder.add()
-        // Let the page update and take input between frames
-        await new Promise((resolve) => setTimeout(resolve))
+      try {
+        for (let count = 0; count < frames; count++) {
+          if (this.state !== 'running') throw new Error('Sandpit: stop() ran before the recording finished.')
+          this.step(1000 / fps)
+          // Copy the frame now, while WebGL still has it in its buffer
+          frameContext.fillStyle = backdrop
+          frameContext.fillRect(0, 0, frameCanvas.width, frameCanvas.height)
+          frameContext.drawImage(this.canvas, 0, 0, frameCanvas.width, frameCanvas.height)
+          await encoder.add()
+          // Let the page update and take input between frames
+          await new Promise((resolve) => setTimeout(resolve))
+        }
+      } catch (error) {
+        await encoder.cancel()
+        throw error
       }
       download(await encoder.finish(), `${name}.${encoder.format}`)
     } finally {
