@@ -1,0 +1,33 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+# A called workflow can only narrow these, so the review needs them here
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  review:
+    # The reviewer is an AI agent with secrets, so it runs only on PRs that members of
+    # the sandpit org open from branches in this repo, never on PRs from forks or others
+    if: >-
+      contains(fromJSON('["OWNER", "MEMBER"]'), github.event.pull_request.author_association) &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: superhighfives/control-room/.github/workflows/review.yml@main
+    with:
+      runtime: bun
+      setup_command: bun install --frozen-lockfile
+      # The library checks. CI also typechecks and builds the site, which needs Node.
+      verify_commands: |
+        bunx tsc --noEmit
+        bun test
+    # Name each secret. Do not use `secrets: inherit`, which gives the reviewer every secret.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
