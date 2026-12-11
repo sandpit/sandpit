@@ -40,10 +40,10 @@ export const sketches: readonly SketchInfo[] = [
     hint: 'Tap for a new seed.',
   },
   {
-    slug: 'tree',
-    title: 'Wind tree',
-    description: 'A recursive tree that sways in noisy wind.',
-    hint: 'Move side to side to blow the wind. Tap for a new tree.',
+    slug: 'voronoi',
+    title: 'Voronoi',
+    description: 'Drifting seeds split the plane into cells, each one the area closest to its seed.',
+    hint: 'Drag a cell to move it. Tap for a new seed.',
   },
   {
     slug: 'dots',

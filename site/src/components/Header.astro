@@ -1,0 +1,18 @@
+---
+import Logo from './Logo.astro'
+
+interface Props {
+  current?: 'sketches' | 'docs'
+}
+
+const { current } = Astro.props
+---
+
+<header class="site-header">
+  <a href="/" class="home"><Logo size={18} />sandpit</a>
+  <nav aria-label="Site">
+    <a href="/" aria-current={current === 'sketches' ? 'page' : undefined}>sketches</a>
+    <a href="/docs/" aria-current={current === 'docs' ? 'page' : undefined}>docs</a>
+    <a href="https://github.com/sandpit/sandpit">github</a>
+  </nav>
+</header>

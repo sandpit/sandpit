@@ -31,28 +31,34 @@
     "dist"
   ],
   "scripts": {
-    "dev": "vite site",
-    "build:site": "vite build site",
+    "dev": "astro dev --root site",
+    "build:site": "astro build --root site",
     "deploy": "bun run build:site && cf deploy dist-site",
     "build": "tsdown",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && astro sync --root site && tsc --noEmit -p site",
     "test": "bun test",
     "check": "bun run typecheck && bun test && bun run build",
     "prepublishOnly": "bun run check"
   },
   "dependencies": {
-    "lil-gui": "^0.21.0",
     "seedrandom": "^3.0.5",
-    "stats.js": "^0.17.0"
+    "stats.js": "^0.17.0",
+    "tweakpane": "4.0.5"
   },
   "devDependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/react": "^7.1.9",
     "@happy-dom/global-registrator": "^21.0.4",
+    "@pierre/highlights": "0.7.0",
+    "@tweakpane/core": "2.0.5",
     "@types/bun": "latest",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/seedrandom": "^3.0.8",
     "@types/stats.js": "^0.17.4",
     "@vitejs/plugin-react": "^6.3.1",
+    "astro": "~7.4.14",
     "cf": "^1.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

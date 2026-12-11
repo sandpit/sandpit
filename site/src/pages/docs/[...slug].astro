@@ -1,0 +1,44 @@
+---
+import { getCollection, render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import Header from '../../components/Header.astro'
+import '../../styles/docs.css'
+
+export async function getStaticPaths () {
+  const pages = await getCollection('docs')
+  // The index page is /docs/, so its slug is undefined
+  return pages.map((page) => ({ params: { slug: page.id === 'index' ? undefined : page.id }, props: { page } }))
+}
+
+const { page } = Astro.props
+const { Content } = await render(page)
+const pages = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order)
+const href = (id: string): string => (id === 'index' ? '/docs/' : `/docs/${id}/`)
+const index = pages.findIndex((item) => item.id === page.id)
+const previous = pages[index - 1]
+const next = pages[index + 1]
+---
+
+<Base title={`${page.data.title} · Sandpit docs`}>
+  <Header current="docs" />
+  <div class="docs">
+    <nav class="docs-nav" aria-label="Docs">
+      <ol>
+        {pages.map((item, number) => (
+          <li><a href={href(item.id)} aria-current={item.id === page.id ? 'page' : undefined}><span>{String(number + 1).padStart(2, '0')}</span>{item.data.title.toLowerCase()}</a></li>
+        ))}
+      </ol>
+    </nav>
+    <main class="docs-main">
+      <article class="prose">
+        <p class="docs-crumb">docs / {String(index + 1).padStart(2, '0')}</p>
+        <h1>{page.data.title}</h1>
+        <Content />
+      </article>
+      <nav class="docs-pager" aria-label="Previous and next">
+        {previous ? <a href={href(previous.id)} rel="prev">← {previous.data.title.toLowerCase()}</a> : <span />}
+        {next ? <a href={href(next.id)} rel="next">{next.data.title.toLowerCase()} →</a> : <span />}
+      </nav>
+    </main>
+  </div>
+</Base>

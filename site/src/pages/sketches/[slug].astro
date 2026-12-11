@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro'
+import Header from '../../components/Header.astro'
+import { sketches, type SketchInfo } from '../../sketches'
+
+export function getStaticPaths () {
+  return sketches.map((sketch) => ({ params: { slug: sketch.slug }, props: { sketch } }))
+}
+
+interface Props { sketch: SketchInfo }
+const { sketch } = Astro.props
+const number = String(sketches.findIndex((item) => item.slug === sketch.slug) + 1).padStart(3, '0')
+const source = `https://github.com/sandpit/sandpit/blob/main/site/sketches/${sketch.slug}/main.ts`
+---
+
+<Base title={`${sketch.title} · Sandpit`} description={sketch.description}>
+  <script is:inline slot="head">
+    // Gallery previews load with ?embed. Hide the frame and the panel before the first paint.
+    if (new URLSearchParams(location.search).has('embed')) document.documentElement.dataset.embed = ''
+  </script>
+  <div id="app" data-sketch={sketch.slug}></div>
+  <div class="sketch-header"><Header current="sketches" /></div>
+  <section class="frame" aria-label="About this sketch">
+    <h1><span>{number}</span>  {sketch.title.toLowerCase()}</h1>
+    <p>{sketch.description}</p>
+    <p class="frame-hint">{sketch.hint}</p>
+    <a href={source}>view source →</a>
+  </section>
+  <script>
+    // Each sketch is its own module, so a page loads only its sketch
+    const modules = import.meta.glob('../../../sketches/*/main.ts')
+    const slug = document.getElementById('app')?.dataset.sketch
+    const load = modules[`../../../sketches/${slug}/main.ts`]
+    if (load) void load()
+  </script>
+</Base>

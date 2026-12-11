@@ -1,0 +1,11 @@
+{
+  // The site is an app, not a published library, so it does not need declaration rules
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "isolatedDeclarations": false,
+    "declaration": false,
+    "paths": { "sandpit": ["../src/index.ts"] }
+  },
+  "include": [".", ".astro/types.d.ts"],
+  "exclude": ["dist", ".astro/collections"]
+}

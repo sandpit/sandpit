@@ -82,11 +82,11 @@ The [`site`](site) folder has ten sketches, and the source of each one is a good
 - [Reaction–diffusion](site/sketches/reaction/main.ts): a Gray–Scott model on the GPU. Draw to seed it.
 - [Contours](site/sketches/contours/main.ts): marching squares over moving noise.
 - [Circle packing](site/sketches/packing/main.ts): a tap writes a new seed to the settings, and the URL.
-- [Wind tree](site/sketches/tree/main.ts): a seeded recursive tree in noisy wind.
+- [Voronoi](site/sketches/voronoi/main.ts): drifting cells drawn as fine line art, in a WebGL2 shader.
 - [Dots](site/sketches/dots/main.ts): a grid of springs that the pointer pushes.
 - [Particles](site/sketches/particles/main.ts): seeded particles with vectors.
 - [Paint](site/sketches/paint/main.ts): multitouch drawing with pressure and symmetry.
-- [Marbles](site/sketches/marbles/main.ts): gravity from device tilt, with the pointer as a fallback.
+- [Marbles](site/sketches/marbles/main.ts): liquid glass marbles that roll with device tilt, with the pointer as a fallback.
 
 Run them with `bun run dev`. See [Development](#development).
 
@@ -94,7 +94,7 @@ Run them with `bun run dev`. See [Development](#development).
 
 ## Settings
 
-`sandpit.settings()` makes a settings panel (with [lil-gui](https://lil-gui.georgealways.com/)) and returns a live object of the values. Define each value once, then read it, and write it, from the same place.
+`sandpit.settings()` makes a settings panel (with [Tweakpane](https://tweakpane.github.io/docs/)) and returns a live object of the values. Define each value once, then read it, and write it, from the same place.
 
 ``` js
 const settings = sandpit.settings({
@@ -300,7 +300,7 @@ Sandpit uses [Bun](https://bun.sh/).
 
 ``` shell
 bun install
-bun run dev        # the site and its sketches, at http://localhost:5173
+bun run dev        # the site, sketches, and docs, at http://localhost:4321
 bun run build:site # build the site into dist-site
 bun run deploy     # build the site and deploy it to Cloudflare
 bun test           # tests

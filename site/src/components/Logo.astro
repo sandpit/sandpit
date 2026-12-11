@@ -1,0 +1,25 @@
+---
+// The Sandpit mark: an umbrella planted in a line of sand. Pass `grains` to draw
+// the sand under the line, which only reads at large sizes.
+interface Props {
+  size?: number
+  grains?: boolean
+}
+
+const { size = 18, grains = false } = Astro.props
+const stroke = size < 20 ? 1.75 : 1.5
+---
+
+<svg class="logo" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="translate(14 7.5) rotate(25)">
+    <path d="M-7 0A7 7 0 0 1 7 0Q5.25 -1.6 3.5 0Q1.75 -1.6 0 0Q-1.75 -1.6 -3.5 0Q-5.25 -1.6 -7 0Z" />
+    {grains && <path d="M0 -7Q-1.6 -3.5 -3.5 0M0 -7Q1.6 -3.5 3.5 0" />}
+    <path d="M0 0V13.8" />
+  </g>
+  <path d="M3 20H21" />
+  {grains && (
+    <g fill="currentColor" stroke="none">
+      <circle cx="6" cy="22.6" r="0.7" /><circle cx="10.5" cy="22.6" r="0.7" /><circle cx="15" cy="22.6" r="0.7" /><circle cx="19" cy="22.6" r="0.7" />
+    </g>
+  )}
+</svg>
