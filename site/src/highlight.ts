@@ -1,9 +1,32 @@
-import { codeToHtml, pierreDark } from '@pierre/highlights'
+import { codeToHtml, pierreDark, type Theme } from '@pierre/highlights'
+
+// The site is monochrome, so code uses shades of gray. Each gray passes 4.5:1 on the background.
+function grayFor (scope: string): string {
+  const root = scope.split('.')[0] ?? scope
+  if (root === 'comment') return '#7a7a7a'
+  if (['string', 'template_string', 'text'].includes(root)) return '#8a8a8a'
+  if (['keyword', 'tag', 'tag_name', 'at_keyword', 'preproc', 'constructor'].includes(root)) return '#ffffff'
+  if (['punctuation', 'operator'].includes(root)) return '#8a8a8a'
+  return '#d4d4d4'
+}
+
+/** Pierre's dark theme with every token color replaced by a gray. */
+const mono: Theme = {
+  name: 'Sandpit mono',
+  appearance: 'dark',
+  style: {
+    ...pierreDark.style,
+    background: '#0a0a0a',
+    'editor.background': '#0a0a0a',
+    'editor.foreground': '#d4d4d4',
+    syntax: Object.fromEntries(Object.keys(pierreDark.style.syntax ?? {}).map((scope) => [scope, { color: grayFor(scope) }])),
+  },
+}
 
 /** Highlights code with Pierre's highlighter at build time, so pages ship no highlighting code. */
 export function highlight (code: string, lang: string): string {
   // codeToHtml returns bytes that the next call can overwrite, so decode them at once
-  return new TextDecoder().decode(codeToHtml(code.replace(/\n$/, ''), { lang, theme: pierreDark }))
+  return new TextDecoder().decode(codeToHtml(code.replace(/\n$/, ''), { lang, theme: mono }))
 }
 
 // The few hast node shapes this plugin reads

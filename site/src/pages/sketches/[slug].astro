@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro'
+import Logo from '../../components/Logo.astro'
 import { sketches, type SketchInfo } from '../../sketches'
 
 export function getStaticPaths () {
@@ -8,6 +9,7 @@ export function getStaticPaths () {
 
 interface Props { sketch: SketchInfo }
 const { sketch } = Astro.props
+const number = String(sketches.findIndex((item) => item.slug === sketch.slug) + 1).padStart(3, '0')
 const source = `https://github.com/sandpit/sandpit/blob/main/site/sketches/${sketch.slug}/main.ts`
 ---
 
@@ -18,11 +20,11 @@ const source = `https://github.com/sandpit/sandpit/blob/main/site/sketches/${ske
   </script>
   <div id="app" data-sketch={sketch.slug}></div>
   <header class="frame">
-    <a href="/" class="frame-home">⛱ Sandpit</a>
-    <h1>{sketch.title}</h1>
+    <a href="/" class="frame-home"><Logo size={14} />sandpit</a>
+    <h1><span>{number}</span>  {sketch.title.toLowerCase()}</h1>
     <p>{sketch.description}</p>
     <p class="frame-hint">{sketch.hint}</p>
-    <a href={source}>View source</a>
+    <a href={source}>view source →</a>
   </header>
   <script>
     // Each sketch is its own module, so a page loads only its sketch

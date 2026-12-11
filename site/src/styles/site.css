@@ -1,13 +1,11 @@
 :root {
   color-scheme: dark;
-  --background: #0a0a0b;
-  --surface: #151517;
-  --line: rgb(255 255 255 / 0.1);
+  --background: #0a0a0a;
+  --line: #1f1f1f;
+  --line-strong: #2e2e2e;
   --text: #ededed;
-  --muted: #8d8d93;
-  --accent: #ffd166;
-  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --muted: #8a8a8a;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -17,13 +15,29 @@ html, body { margin: 0; min-height: 100%; }
 body {
   background: var(--background);
   color: var(--text);
-  font: 16px/1.55 var(--sans);
+  font: 14px/1.7 var(--mono);
   -webkit-font-smoothing: antialiased;
 }
 
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: rgb(255 255 255 / 0.35); }
-a:hover { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 4px; }
+:focus-visible { outline: 1px solid var(--text); outline-offset: 3px; }
+
+.logo { flex: none; }
+
+/* The site header: the mark, the name, and three links */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px clamp(16px, 3vw, 32px);
+}
+.site-header .home { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.site-header nav { display: flex; gap: 32px; font-size: 13px; }
+.site-header nav a { color: var(--muted); }
+.site-header nav a[aria-current='page'] { color: var(--text); }
 
 /* A sketch fills the window */
 #app { position: fixed; inset: 0; }
@@ -31,58 +45,59 @@ a:hover { text-decoration-color: currentColor; }
 /* The frame around a sketch: title, notes, and links */
 .frame {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  top: 16px;
+  left: 16px;
   z-index: 1;
-  max-width: min(20rem, calc(100vw - 24px));
+  width: min(18rem, calc(100vw - 32px));
   padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgb(10 10 11 / 0.72);
-  backdrop-filter: blur(12px);
-  font-size: 13px;
-  line-height: 1.45;
+  border: 1px solid var(--line-strong);
+  background: rgb(10 10 10 / 0.86);
+  font-size: 12px;
+  line-height: 1.6;
 }
-.frame h1 { margin: 4px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
-.frame p { margin: 0 0 8px; color: var(--muted); }
+.frame-home { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.frame h1 { margin: 12px 0 4px; font-size: 14px; font-weight: 500; }
+.frame h1 span { color: var(--muted); }
+.frame p { margin: 0 0 12px; color: var(--muted); }
 .frame .frame-hint { color: var(--text); }
-.frame-home { color: var(--muted); text-decoration: none; }
+.frame > a:last-child { color: var(--muted); }
 
 @media (width <= 640px) {
   .frame { padding: 10px 12px; }
   .frame p:not(.frame-hint) { display: none; }
 }
 
-/* Tweakpane, in the site's colors */
+/* Tweakpane, in the site's colors: square, flat, and monospace */
 :root {
-  --tp-base-background-color: rgb(16 16 18 / 0.82);
-  --tp-base-shadow-color: rgb(0 0 0 / 0.35);
-  --tp-base-border-radius: 12px;
-  --tp-base-font-family: var(--sans);
-  --tp-blade-border-radius: 6px;
+  --tp-base-background-color: rgb(10 10 10 / 0.9);
+  --tp-base-shadow-color: transparent;
+  --tp-base-border-radius: 0;
+  --tp-base-font-family: var(--mono);
+  --tp-blade-border-radius: 0;
   --tp-blade-value-width: 150px;
-  --tp-button-background-color: rgb(255 255 255 / 0.08);
-  --tp-button-background-color-hover: rgb(255 255 255 / 0.13);
-  --tp-button-background-color-focus: rgb(255 255 255 / 0.15);
-  --tp-button-background-color-active: rgb(255 255 255 / 0.2);
+  --tp-button-background-color: transparent;
+  --tp-button-background-color-hover: #1a1a1a;
+  --tp-button-background-color-focus: #1f1f1f;
+  --tp-button-background-color-active: #262626;
   --tp-button-foreground-color: var(--text);
-  --tp-container-background-color: rgb(255 255 255 / 0.05);
-  --tp-container-background-color-hover: rgb(255 255 255 / 0.08);
-  --tp-container-background-color-focus: rgb(255 255 255 / 0.1);
-  --tp-container-background-color-active: rgb(255 255 255 / 0.12);
+  --tp-container-background-color: transparent;
+  --tp-container-background-color-hover: #141414;
+  --tp-container-background-color-focus: #1a1a1a;
+  --tp-container-background-color-active: #1f1f1f;
   --tp-container-foreground-color: var(--text);
-  --tp-groove-foreground-color: rgb(255 255 255 / 0.1);
-  --tp-input-background-color: rgb(255 255 255 / 0.06);
-  --tp-input-background-color-hover: rgb(255 255 255 / 0.09);
-  --tp-input-background-color-focus: rgb(255 255 255 / 0.12);
-  --tp-input-background-color-active: rgb(255 255 255 / 0.14);
+  --tp-groove-foreground-color: var(--line-strong);
+  --tp-input-background-color: #141414;
+  --tp-input-background-color-hover: #1a1a1a;
+  --tp-input-background-color-focus: #1f1f1f;
+  --tp-input-background-color-active: #262626;
   --tp-input-foreground-color: var(--text);
   --tp-label-foreground-color: var(--muted);
-  --tp-monitor-background-color: rgb(255 255 255 / 0.04);
+  --tp-monitor-background-color: #141414;
   --tp-monitor-foreground-color: var(--muted);
 }
-.tp-dfwv { top: 12px !important; right: 12px !important; width: 280px !important; }
-.tp-rotv { border: 1px solid var(--line); backdrop-filter: blur(16px); }
+.tp-dfwv { top: 16px !important; right: 16px !important; width: 280px !important; }
+.tp-rotv { border: 1px solid var(--line-strong); }
+.tp-btnv_b { border: 1px solid var(--line-strong); }
 
 /* Code from Pierre's highlighter */
 pre.highlights {
@@ -90,9 +105,8 @@ pre.highlights {
   padding: 20px 24px;
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface) !important;
-  font: 13px/1.65 var(--mono);
+  background: var(--background) !important;
+  font: 13px/1.75 var(--mono);
 }
 
 /* A button over the sketch, such as the marbles' tilt button */
@@ -103,11 +117,10 @@ pre.highlights {
   translate: -50% 0;
   z-index: 1;
   padding: 10px 18px;
-  border: 0;
-  border-radius: 999px;
+  border: 1px solid var(--text);
   background: var(--text);
   color: var(--background);
-  font: inherit;
+  font: 13px var(--mono);
 }
 
 /* Gallery previews hide everything but the sketch */
@@ -116,4 +129,4 @@ pre.highlights {
 [data-embed] .tilt { display: none; }
 
 /* Links back from pages that are not sketches */
-.back { position: fixed; left: 12px; bottom: 12px; z-index: 1; color: var(--muted); }
+.back { position: fixed; left: 16px; bottom: 16px; z-index: 1; color: var(--muted); font-size: 12px; }
