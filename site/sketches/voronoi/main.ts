@@ -10,7 +10,7 @@ const settings = sandpit.settings({
   speed: { value: 0.5, min: 0, max: 2, step: 0.05 },
   drift: { value: 1, min: 0, max: 3, step: 0.05 },
   palette: { value: ['Graphite', 'Ember', 'Blueprint'] },
-  detail: { value: ['Rings', 'Grid', 'Plain'] },
+  detail: { value: ['Grid', 'Rings', 'Plain'] }, // the first item is the default
   weight: { value: 1, min: 0.5, max: 3, step: 0.25 },
   seed: 'voronoi',
 }, { clear: false })
@@ -21,6 +21,7 @@ const PALETTES: Record<string, { ground: string, ink: string, accent: string }> 
   Ember: { ground: '#15110f', ink: '#efe5d8', accent: '#ff7a59' },
   Blueprint: { ground: '#0a1830', ink: '#a9c6e8', accent: '#ffffff' },
 }
+// The order the shader numbers them in, which differs from the setting's order
 const DETAILS = ['Rings', 'Grid', 'Plain']
 
 const gl = sandpit.context

@@ -1,6 +1,6 @@
 import { codeToHtml, pierreDark, type Theme } from '@pierre/highlights'
 
-// The site is monochrome, so code uses shades of gray. Each gray passes 4.5:1 on the background.
+// The site is monochrome, so code rests in shades of gray. Each gray passes 4.5:1 on the background.
 function grayFor (scope: string): string {
   const root = scope.split('.')[0] ?? scope
   if (root === 'comment') return '#7a7a7a'
@@ -10,23 +10,38 @@ function grayFor (scope: string): string {
   return '#d4d4d4'
 }
 
-/** Pierre's dark theme with every token color replaced by a gray. */
-const mono: Theme = {
-  name: 'Sandpit mono',
+// Each token color is a CSS variable, named after its scope, that falls back to Pierre's color
+const tokens = Object.entries(pierreDark.style.syntax ?? {}).flatMap(([scope, value]) => {
+  const settings = typeof value === 'string' ? { color: value } : value
+  return settings.color ? [{ scope, name: scope.replace(/[^a-z0-9]+/gi, '-'), color: settings.color, settings }] : []
+})
+
+const theme: Theme = {
+  name: 'Sandpit',
   appearance: 'dark',
   style: {
-    ...pierreDark.style,
-    background: '#0a0a0a',
-    'editor.background': '#0a0a0a',
-    'editor.foreground': '#d4d4d4',
-    syntax: Object.fromEntries(Object.keys(pierreDark.style.syntax ?? {}).map((scope) => [scope, { color: grayFor(scope) }])),
+    'editor.background': 'background',
+    'editor.foreground': 'foreground',
+    syntax: Object.fromEntries(tokens.map(({ scope, name, settings }) => [scope, { ...settings, color: name }])),
+  },
+  cssVariables: {
+    prefix: '--hl-',
+    defaults: { background: '#0a0a0a', foreground: '#d4d4d4', ...Object.fromEntries(tokens.map(({ name, color }) => [name, color])) },
   },
 }
+
+/**
+ * Code is gray until the pointer is over it, then it shows Pierre's colors.
+ * Touch screens have no hover, so they always show the colors.
+ */
+export const highlightStyles = `@media (hover: hover) {
+  pre.highlights:not(:hover) { ${tokens.map(({ scope, name }) => `--hl-${name}: ${grayFor(scope)};`).join(' ')} }
+}`
 
 /** Highlights code with Pierre's highlighter at build time, so pages ship no highlighting code. */
 export function highlight (code: string, lang: string): string {
   // codeToHtml returns bytes that the next call can overwrite, so decode them at once
-  return new TextDecoder().decode(codeToHtml(code.replace(/\n$/, ''), { lang, theme: mono }))
+  return new TextDecoder().decode(codeToHtml(code.replace(/\n$/, ''), { lang, theme }))
 }
 
 // The few hast node shapes this plugin reads

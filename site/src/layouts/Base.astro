@@ -1,5 +1,6 @@
 ---
 import '../styles/site.css'
+import { highlightStyles } from '../highlight'
 
 interface Props {
   title: string
@@ -20,6 +21,7 @@ const { title, description = 'Sandpit gives you a canvas, a loop, input, and a s
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap" />
+    <style is:global set:html={highlightStyles}></style>
     <slot name="head" />
   </head>
   <body>

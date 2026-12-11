@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro'
-import Logo from '../../components/Logo.astro'
+import Header from '../../components/Header.astro'
 import { sketches, type SketchInfo } from '../../sketches'
 
 export function getStaticPaths () {
@@ -19,13 +19,13 @@ const source = `https://github.com/sandpit/sandpit/blob/main/site/sketches/${ske
     if (new URLSearchParams(location.search).has('embed')) document.documentElement.dataset.embed = ''
   </script>
   <div id="app" data-sketch={sketch.slug}></div>
-  <header class="frame">
-    <a href="/" class="frame-home"><Logo size={14} />sandpit</a>
+  <div class="sketch-header"><Header current="sketches" /></div>
+  <section class="frame" aria-label="About this sketch">
     <h1><span>{number}</span>  {sketch.title.toLowerCase()}</h1>
     <p>{sketch.description}</p>
     <p class="frame-hint">{sketch.hint}</p>
     <a href={source}>view source →</a>
-  </header>
+  </section>
   <script>
     // Each sketch is its own module, so a page loads only its sketch
     const modules = import.meta.glob('../../../sketches/*/main.ts')
