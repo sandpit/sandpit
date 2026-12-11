@@ -1,0 +1,129 @@
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hero, main, footer {
+  width: min(100% - 2 * clamp(16px, 4vw, 48px), 1320px);
+  margin-inline: auto;
+}
+
+.hero { padding-block: clamp(56px, 12vh, 140px) clamp(40px, 7vh, 80px); }
+.hero h1 {
+  margin: 0;
+  font-size: clamp(3.25rem, 10vw, 7.5rem);
+  font-weight: 750;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+.lede {
+  max-width: 36rem;
+  margin: 24px 0 32px;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  text-wrap: pretty;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.actions a { color: var(--text); }
+
+.install {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 14px var(--mono);
+  cursor: copy;
+}
+.install:hover { border-color: rgb(255 255 255 / 0.25); }
+.install code::before { content: '$ '; color: var(--muted); }
+.install-status { color: var(--accent); font-family: var(--sans); font-size: 12px; }
+.install-status:empty { display: none; }
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: clamp(20px, 3vw, 36px) clamp(16px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* With three columns or more, the first sketch is the lead: two columns by two rows */
+@media (width >= 1200px) {
+  .card:first-child { display: flex; flex-direction: column; grid-column: span 2; grid-row: span 2; }
+  .card:first-child .preview { flex: 1; aspect-ratio: auto; }
+  .card:first-child h3 { font-size: 1.35rem; }
+}
+
+.card { position: relative; }
+.card h3 { margin: 14px 0 2px; font-size: 1.05rem; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--muted); font-size: 0.9rem; text-wrap: pretty; }
+
+/* The title link covers the whole card, so the card is one link without nesting the iframe */
+.card-link { text-decoration: none; }
+.card-link::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+
+.preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: radial-gradient(circle at 30% 20%, #1d1d22, #0d0d0f 70%);
+  transition: border-color 0.2s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.card:hover .preview,
+.card:has(.card-link:focus-visible) .preview { border-color: rgb(255 255 255 / 0.3); transform: translateY(-2px); }
+.card:has(.card-link:focus-visible) .card-link { outline: none; }
+
+.preview iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.preview iframe.loaded { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .preview, .preview iframe { transition: none; }
+  .card:hover .preview { transform: none; }
+}
+
+.start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 32px 64px;
+  align-items: start;
+  margin-block: clamp(72px, 12vh, 140px);
+}
+.start h2 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.5vw, 2.5rem); letter-spacing: -0.03em; }
+.start p { max-width: 30rem; color: var(--muted); }
+.start p a { color: var(--text); }
+.start pre {
+  margin: 0;
+  padding: 20px 24px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font: 13px/1.6 var(--mono);
+}
+
+footer {
+  padding-block: 32px 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}

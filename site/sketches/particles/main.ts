@@ -1,6 +1,6 @@
 import Sandpit, { randomBetween, TWO_PI, Vector, type Random } from 'sandpit'
 
-const sandpit = new Sandpit('#app', '2d', { stats: true })
+const sandpit = new Sandpit('#app', '2d')
 const settings = sandpit.settings({
   count: { value: 300, min: 10, max: 2000, step: 10 },
   speed: { value: 1, min: 0.1, max: 5, step: 0.1 },
@@ -43,6 +43,8 @@ sandpit.loop = ({ delta }) => {
     ? new Vector(input.x, input.y)
     : undefined
 
+  // Additive blending makes overlapping particles glow
+  context.globalCompositeOperation = 'lighter'
   context.fillStyle = settings.tint
   for (const { position, velocity } of particles) {
     if (pointer) velocity.add(pointer.clone().subtract(position).setLength(0.15)).limit(4)
@@ -52,6 +54,7 @@ sandpit.loop = ({ delta }) => {
     context.arc(position.x, position.y, settings.size, 0, TWO_PI)
     context.fill()
   }
+  context.globalCompositeOperation = 'source-over'
 }
 
 sandpit.start()

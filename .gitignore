@@ -4,4 +4,4 @@ coverage
 .DS_Store
 .env
 .vscode
-dist-examples
+dist-site

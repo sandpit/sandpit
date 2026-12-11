@@ -31,7 +31,8 @@
     "dist"
   ],
   "scripts": {
-    "dev": "vite examples",
+    "dev": "vite site",
+    "build:site": "vite build site",
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
