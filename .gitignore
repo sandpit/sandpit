@@ -5,3 +5,4 @@ coverage
 .env
 .vscode
 dist-site
+.cloudflare

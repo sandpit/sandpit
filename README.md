@@ -302,9 +302,12 @@ Sandpit uses [Bun](https://bun.sh/).
 bun install
 bun run dev        # the site and its sketches, at http://localhost:5173
 bun run build:site # build the site into dist-site
+bun run deploy     # build the site and deploy it to Cloudflare
 bun test           # tests
 bun run check      # typecheck, tests, and build
 ```
+
+Pushes to `main` deploy the site to [sandpitjs.com](https://sandpitjs.com/) after the checks pass. The deploy uses the `CLOUDFLARE_API_TOKEN` repository secret.
 
 [Contributions](CONTRIBUTING.md), [issues](https://github.com/sandpit/sandpit/issues), and seeing the rad stuff you've made are all 100% welcome.
 
