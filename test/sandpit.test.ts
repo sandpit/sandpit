@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import Sandpit from '../src'
+import * as recorder from '../src/record'
 import type { FakeContext2D } from './setup'
 
 // Run animation frames by hand, so tests control time
@@ -360,6 +361,25 @@ describe('save and record', () => {
     instance.start()
     await expect(instance.record({ format: 'gif', frames: 5 })).rejects.toThrow(/before the recording finished/)
     expect(downloads).toEqual([])
+  })
+
+  test('record cancels the encoder when it fails, and keeps the first error', async () => {
+    const cancel = mock(async () => { throw new Error('cancel failed') })
+    const createEncoder = spyOn(recorder, 'createEncoder').mockImplementation(async () => ({
+      format: 'mp4',
+      add: async () => {},
+      finish: async () => { throw new Error('finish failed') },
+      cancel,
+    }))
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    await expect(sandpit.record({ frames: 2 })).rejects.toThrow('finish failed')
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith('Sandpit: could not cancel the encoder.', expect.any(Error))
+    expect(downloads).toEqual([])
+    createEncoder.mockRestore()
+    warn.mockRestore()
   })
 
   test('record refuses a second recording at the same time', async () => {

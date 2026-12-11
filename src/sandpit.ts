@@ -415,6 +415,7 @@ export class Sandpit<T extends ContextType = '2d'> {
       const encoder = await createEncoder(format, frameCanvas, frameContext, fps)
       const backdrop = backdropOf(this.canvas)
 
+      let file: Blob
       try {
         for (let count = 0; count < frames; count++) {
           if (this.state !== 'running') throw new Error('Sandpit: stop() ran before the recording finished.')
@@ -427,11 +428,15 @@ export class Sandpit<T extends ContextType = '2d'> {
           // Let the page update and take input between frames
           await new Promise((resolve) => setTimeout(resolve))
         }
+        file = await encoder.finish()
       } catch (error) {
-        await encoder.cancel()
+        // Free the encoder, but keep the original error even when cancel fails too
+        await encoder.cancel().catch((cancelError: unknown) => {
+          console.warn('Sandpit: could not cancel the encoder.', cancelError)
+        })
         throw error
       }
-      download(await encoder.finish(), `${name}.${encoder.format}`)
+      download(file, `${name}.${encoder.format}`)
     } finally {
       this.recording = false
       if (this.state === 'running') {
