@@ -287,6 +287,61 @@ describe('settings', () => {
   })
 })
 
+describe('save and record', () => {
+  let downloads: string[] = []
+  beforeEach(() => {
+    downloads = []
+    HTMLCanvasElement.prototype.toBlob = function (callback: BlobCallback, type?: string) {
+      callback(new Blob(['pixels'], { type: type ?? 'image/png' }))
+    }
+    URL.createObjectURL = () => 'blob:sandpit'
+    URL.revokeObjectURL = () => {}
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) { downloads.push(this.download) }
+  })
+
+  test('save captures the next frame right after loop draws it', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const order: string[] = []
+    sandpit.loop = () => order.push('loop')
+    const toBlob = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, ...args: Parameters<typeof toBlob>) {
+      order.push('capture')
+      toBlob.apply(this, args)
+    }
+    sandpit.start()
+    const saved = sandpit.save('flow')
+    expect(order).toEqual([])
+    runFrame(0)
+    await saved
+    expect(order).toEqual(['loop', 'capture'])
+    expect(downloads).toEqual(['flow.png'])
+  })
+
+  test('record runs the loop on a fixed clock, then goes back to animation frames', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const timings: Array<[number, number, number]> = []
+    sandpit.loop = ({ frame, elapsed, delta }) => timings.push([frame, elapsed, delta])
+    sandpit.start()
+    runFrame(1000)
+    await sandpit.record({ frames: 3, fps: 20, name: 'loop' })
+
+    expect(timings).toEqual([[0, 0, 0], [1, 50, 50], [2, 100, 50], [3, 150, 50]])
+    expect(downloads).toEqual(['loop.gif'])
+    // The clock starts again from the recording, so elapsed does not jump
+    runFrame(9000)
+    runFrame(9016)
+    expect(timings.slice(-2)).toEqual([[4, 150, 0], [5, 166, 16]])
+  })
+
+  test('record refuses a second recording at the same time', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.start()
+    const first = sandpit.record({ frames: 2 })
+    await expect(sandpit.record()).rejects.toThrow(/already running/)
+    await first
+  })
+})
+
 describe('drawing helpers', () => {
   test('fill and clear cover the whole buffer, whatever the transform', () => {
     window.devicePixelRatio = 2

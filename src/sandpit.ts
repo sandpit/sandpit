@@ -46,6 +46,35 @@ export interface SandpitOptions {
   panel?: boolean
 }
 
+export interface RecordOptions {
+  /** How many frames to record. Defaults to 90. */
+  frames?: number
+  /** Frames per second in the GIF. Defaults to 30. */
+  fps?: number
+  /** The largest GIF width in pixels. Sandpit scales the canvas down to fit. Defaults to 640. */
+  width?: number
+  /** The file name, without `.gif`. Defaults to `'sandpit'`. */
+  name?: string
+}
+
+/** Downloads a file that the page made. */
+function download (blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
+  link.click()
+  // The browser starts the download after the click, so keep the URL a moment longer
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** The color behind the canvas, so transparent pixels look the same in a GIF, which has no partial transparency. */
+function backdropOf (element: Element | null): string {
+  for (; element; element = element.parentElement) {
+    const color = getComputedStyle(element).backgroundColor
+    if (color && color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)') return color
+  }
+  return '#fff'
+}
+
 /** Timing for one frame, passed to `loop`. */
 export interface Frame {
   /** How many frames have run, starting at 0. */
@@ -151,8 +180,11 @@ export class Sandpit<T extends ContextType = '2d'> {
   private size = { width: 0, height: 0, ratio: 0 }
   private state: 'ready' | 'running' | 'stopped' = 'ready'
   private frameCount = 0
-  private firstTime: number | undefined
+  private elapsed = 0
   private previousTime: number | undefined
+  private recording = false
+  // save() captures the canvas right after a frame, while WebGL still has the frame in its buffer
+  private pendingCaptures: Array<() => void> = []
 
   /**
    * @param container - A selector or element. If it is a canvas, Sandpit draws on it;
@@ -237,6 +269,8 @@ export class Sandpit<T extends ContextType = '2d'> {
         this.change?.(name, value)
       },
       onClear: () => this.clear(),
+      onSave: () => this.save(),
+      onRecord: () => this.record(),
       onReset: () => this.reset?.(),
     })
     this.panel = panel
@@ -333,16 +367,93 @@ export class Sandpit<T extends ContextType = '2d'> {
     if (this.ownsCanvas) this.canvas.remove()
   }
 
+  /**
+   * Downloads the canvas as a PNG. While the loop runs, Sandpit captures the next frame
+   * as soon as `loop` draws it, so this also works for WebGL.
+   * @param name - The file name, without `.png`. Defaults to `'sandpit'`.
+   */
+  save (name = 'sandpit'): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const capture = (): void => {
+        // toBlob copies the pixels at once, and encodes them later
+        this.canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error('Sandpit: the browser could not make a PNG of the canvas.'))
+          download(blob, `${name}.png`)
+          resolve()
+        }, 'image/png')
+      }
+      if (this.state === 'running') this.pendingCaptures.push(capture)
+      else capture()
+    })
+  }
+
+  /**
+   * Records the loop as a GIF and downloads it. While it records, the loop runs on a
+   * fixed clock (`delta` is `1000 / fps`), so the GIF has every frame, however long each
+   * frame takes to encode. Resolves after the download starts.
+   */
+  async record (options: RecordOptions = {}): Promise<void> {
+    const { frames = 90, fps = 30, width = 640, name = 'sandpit' } = options
+    if (this.state !== 'running') throw new Error('Sandpit: call start() before record().')
+    if (this.recording) throw new Error('Sandpit: a recording is already running.')
+    this.recording = true
+    cancelAnimationFrame(this.animationFrame)
+    try {
+      // gifenc is only for recording, so load it only when a sketch records
+      const { GIFEncoder, quantize, applyPalette } = await import('gifenc')
+      const scale = Math.min(1, width / this.canvas.width)
+      const frameCanvas = document.createElement('canvas')
+      frameCanvas.width = Math.max(1, Math.round(this.canvas.width * scale))
+      frameCanvas.height = Math.max(1, Math.round(this.canvas.height * scale))
+      const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true })
+      if (!frameContext) throw new Error('Sandpit: the browser could not make a canvas to record with.')
+      const backdrop = backdropOf(this.canvas)
+      const gif = GIFEncoder()
+      const delay = 1000 / fps
+
+      for (let count = 0; count < frames; count++) {
+        if (this.state !== 'running') return
+        this.step(delay)
+        // Copy the frame now, while WebGL still has it in its buffer
+        frameContext.fillStyle = backdrop
+        frameContext.fillRect(0, 0, frameCanvas.width, frameCanvas.height)
+        frameContext.drawImage(this.canvas, 0, 0, frameCanvas.width, frameCanvas.height)
+        const { data } = frameContext.getImageData(0, 0, frameCanvas.width, frameCanvas.height)
+        const palette = quantize(data, 256)
+        gif.writeFrame(applyPalette(data, palette), frameCanvas.width, frameCanvas.height, { palette, delay })
+        // Let the page update and take input between frames
+        await new Promise((resolve) => setTimeout(resolve))
+      }
+      gif.finish()
+      download(new Blob([gif.bytes()], { type: 'image/gif' }), `${name}.gif`)
+    } finally {
+      this.recording = false
+      if (this.state === 'running') {
+        // Start the clock again from here, so elapsed time does not jump
+        this.previousTime = undefined
+        this.animationFrame = requestAnimationFrame(this.tick)
+      }
+    }
+  }
+
   private tick = (now: number): void => {
-    this.stats?.begin()
-    this.firstTime ??= now
     const delta = this.previousTime === undefined ? 0 : now - this.previousTime
     this.previousTime = now
+    this.step(delta)
+    if (this.state === 'running' && !this.recording) this.animationFrame = requestAnimationFrame(this.tick)
+  }
+
+  /** Runs one frame. */
+  private step (delta: number): void {
+    this.stats?.begin()
+    this.elapsed += delta
     if (this.autoClear) this.clear()
-    this.loop?.({ frame: this.frameCount, elapsed: now - this.firstTime, delta })
+    this.loop?.({ frame: this.frameCount, elapsed: this.elapsed, delta })
     this.frameCount++
+    const captures = this.pendingCaptures
+    this.pendingCaptures = []
+    for (const capture of captures) capture()
     this.stats?.end()
-    if (this.state === 'running') this.animationFrame = requestAnimationFrame(this.tick)
   }
 
   /** Matches the drawing buffer to the canvas size and pixel ratio. */

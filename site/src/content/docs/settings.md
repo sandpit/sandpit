@@ -31,7 +31,7 @@ Options for each setting:
 
 **Sharing.** Sandpit writes the settings to the URL as they change, and reads them back on load. A link like `?count=120&shape=square` opens the sketch with those values. Turn this off with `new Sandpit('#app', '2d', { queryable: false })`. Use `sandpit.clearQueryString()` to remove the settings from the URL.
 
-**Buttons.** The panel has a `clear` button, which clears the canvas, and a `reset` button, which restores every default and then calls your `reset` hook. Hide them with `sandpit.settings(definitions, { clear: false, reset: false })`.
+**Buttons.** The panel has a `clear` button, which clears the canvas, a `save png` button, which downloads the canvas, and a `reset` button, which restores every default and then calls your `reset` hook. Hide them with `sandpit.settings(definitions, { clear: false, save: false, reset: false })`. Add a `record gif` button with `{ record: true }`. It records with the default options of `record()`.
 
 **Without the panel.** Use `new Sandpit('#app', '2d', { panel: false })` to hide the panel, for example when you publish a sketch. `settings()` still returns the values, reads the URL, and calls `change`, so your sketch code stays the same. Sandpit loads Tweakpane only when it shows the panel, so bundlers put it in a separate file, and sketches without the panel do not download it.
 

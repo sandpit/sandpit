@@ -40,6 +40,10 @@ export interface SettingsControls {
   clear?: boolean
   /** Show a button that restores every default. Defaults to `true`. */
   reset?: boolean
+  /** Show a button that downloads the canvas as a PNG. Defaults to `true`. */
+  save?: boolean
+  /** Show a button that records a GIF with the default options. Defaults to `false`. */
+  record?: boolean
 }
 
 interface Setting {
@@ -87,6 +91,8 @@ interface CreateSettingsOptions {
   controls: SettingsControls
   onChange: (name: string, value: unknown) => void
   onClear: () => void
+  onSave: () => Promise<void>
+  onRecord: () => Promise<void>
   onReset: () => void
 }
 
@@ -154,6 +160,24 @@ export function createSettings (definitions: SettingsDefinitions, options: Creat
     }
 
     if (options.controls.clear !== false) pane.addButton({ title: 'clear' }).on('click', options.onClear)
+    if (options.controls.save !== false) {
+      pane.addButton({ title: 'save png' }).on('click', () => {
+        options.onSave().catch((error: unknown) => console.error(error))
+      })
+    }
+    if (options.controls.record === true) {
+      const button = pane.addButton({ title: 'record gif' })
+      button.on('click', () => {
+        button.disabled = true
+        button.title = 'recording…'
+        options.onRecord()
+          .catch((error: unknown) => console.error(error))
+          .finally(() => {
+            button.disabled = false
+            button.title = 'record gif'
+          })
+      })
+    }
     if (options.controls.reset !== false) {
       pane.addButton({ title: 'reset' }).on('click', () => {
         for (const setting of settings) values[setting.name] = setting.defaultValue

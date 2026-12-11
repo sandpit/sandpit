@@ -32,6 +32,8 @@ Methods:
 - `settings(definitions, controls?)`: see [Settings](/docs/settings/).
 - `fill(color)`: fills the canvas with any CSS color, like `'#000'` or `'oklch(70% 0.1 200)'`. 2D only.
 - `clear()`: clears the canvas.
+- `save(name?)`: downloads the next frame as a PNG, named `sandpit.png` by default. It works for WebGL too.
+- `record(options?)`: records the loop as a GIF and downloads it. Options: `frames` (default `90`), `fps` (default `30`), `width` (the largest width in pixels, default `640`), and `name` (default `'sandpit'`). While it records, the loop runs on a fixed clock, so `delta` is `1000 / fps` and the GIF has every frame. It returns a promise that resolves after the download starts.
 - `random(seed?)`: returns a random function that gives the same sequence for the same seed.
 - `enableOrientation()`: see below.
 - `clearQueryString()`: removes the settings from the URL.
