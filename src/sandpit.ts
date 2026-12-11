@@ -39,6 +39,11 @@ export interface SandpitOptions {
   queryable?: boolean
   /** Show a frame rate meter. Defaults to `false`. */
   stats?: boolean
+  /**
+   * Show the settings panel. Defaults to `true`. With `false`, `settings()` still returns
+   * the values and reads the URL, and Sandpit does not load Tweakpane.
+   */
+  panel?: boolean
 }
 
 /** Timing for one frame, passed to `loop`. */
@@ -134,6 +139,7 @@ export class Sandpit<T extends ContextType = '2d'> {
   private readonly surface: Surface
   private readonly retina: boolean
   private readonly queryable: boolean
+  private readonly showPanel: boolean
   private readonly ownsCanvas: boolean
   // Aborting removes every listener Sandpit adds
   private readonly listeners = new AbortController()
@@ -184,6 +190,7 @@ export class Sandpit<T extends ContextType = '2d'> {
     this.type = type
     this.retina = options.retina ?? true
     this.queryable = options.queryable ?? true
+    this.showPanel = options.panel ?? true
 
     if (options.stats) {
       this.stats = new Stats()
@@ -223,6 +230,7 @@ export class Sandpit<T extends ContextType = '2d'> {
     this.panel?.destroy()
     const panel = createSettings(definitions, {
       queryable: this.queryable,
+      panel: this.showPanel,
       controls,
       onChange: (name, value) => {
         this.log(`${name} changed to ${String(value)}`)

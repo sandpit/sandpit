@@ -13,6 +13,7 @@ new Sandpit(container, type, options)
   - `retina` (default `true`): draws at the screen's pixel ratio, so lines stay sharp.
   - `queryable` (default `true`): keeps settings in the URL.
   - `stats` (default `false`): shows a frame rate meter.
+  - `panel` (default `true`): shows the settings panel. With `false`, Sandpit does not load Tweakpane.
 
 Properties:
 

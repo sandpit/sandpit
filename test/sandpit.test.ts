@@ -32,6 +32,12 @@ function pointer (type: string, init: PointerEventInit): PointerEvent {
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** The panel loads Tweakpane first, so it shows a moment after settings(). */
+async function panelShown (): Promise<void> {
+  for (let tries = 0; tries < 100 && !document.querySelector('.tp-dfwv'); tries++) await sleep(5)
+  expect(document.querySelector('.tp-dfwv')).not.toBeNull()
+}
+
 let sandpit: Sandpit<'2d'> | undefined
 beforeEach(() => {
   frames = []
@@ -210,6 +216,7 @@ describe('settings', () => {
     const change = mock((_name: string, _value: unknown) => {})
     sandpit.change = change
     const settings = sandpit.settings(definitions)
+    await panelShown()
 
     settings.count = 120
     expect(settings.count).toBe(120)
@@ -223,13 +230,14 @@ describe('settings', () => {
     expect(params.get('other')).toBe('keep')
   })
 
-  test('reset restores the defaults and calls the reset hook', () => {
+  test('reset restores the defaults and calls the reset hook', async () => {
     window.history.replaceState(null, '', '/sketch?count=9')
     sandpit = new Sandpit('#app', '2d')
     const reset = mock(() => {})
     sandpit.reset = reset
     const settings = sandpit.settings(definitions)
     expect(settings.count).toBe(9)
+    await panelShown()
 
     const button = [...document.querySelectorAll<HTMLButtonElement>('.tp-dfwv button')]
       .find((element) => element.textContent?.trim() === 'reset')
@@ -246,11 +254,35 @@ describe('settings', () => {
     expect(window.location.search).toBe('?other=keep')
   })
 
-  test('stop removes the GUI', () => {
+  test('stop removes the GUI', async () => {
     sandpit = new Sandpit('#app', '2d')
     sandpit.settings(definitions)
-    expect(document.querySelector('.tp-dfwv')).not.toBeNull()
+    await panelShown()
     sandpit.stop()
+    expect(document.querySelector('.tp-dfwv')).toBeNull()
+  })
+
+  test('stop before the panel loads keeps it off the page', async () => {
+    sandpit = new Sandpit('#app', '2d')
+    sandpit.settings(definitions)
+    sandpit.stop()
+    await sleep(50)
+    expect(document.querySelector('.tp-dfwv')).toBeNull()
+  })
+
+  test('without the panel, the values, the URL, and change still work', async () => {
+    sandpit = new Sandpit('#app', '2d', { panel: false })
+    const change = mock((_name: string, _value: unknown) => {})
+    sandpit.change = change
+    const settings = sandpit.settings(definitions)
+
+    settings.count = 120
+    settings.count = 120
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(change).toHaveBeenCalledWith('count', 120)
+
+    await sleep(200)
+    expect(new URLSearchParams(window.location.search).get('count')).toBe('120')
     expect(document.querySelector('.tp-dfwv')).toBeNull()
   })
 })
