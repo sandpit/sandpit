@@ -1,0 +1,45 @@
+---
+import { getCollection, render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import '../../styles/docs.css'
+
+export async function getStaticPaths () {
+  const pages = await getCollection('docs')
+  // The index page is /docs/, so its slug is undefined
+  return pages.map((page) => ({ params: { slug: page.id === 'index' ? undefined : page.id }, props: { page } }))
+}
+
+const { page } = Astro.props
+const { Content } = await render(page)
+const pages = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order)
+const href = (id: string): string => (id === 'index' ? '/docs/' : `/docs/${id}/`)
+const index = pages.findIndex((item) => item.id === page.id)
+const previous = pages[index - 1]
+const next = pages[index + 1]
+---
+
+<Base title={`${page.data.title} · Sandpit docs`}>
+  <div class="docs">
+    <aside class="docs-nav">
+      <a href="/" class="docs-home">⛱ Sandpit</a>
+      <nav aria-label="Docs">
+        <ul>
+          {pages.map((item) => (
+            <li><a href={href(item.id)} aria-current={item.id === page.id ? 'page' : undefined}>{item.data.title}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <p class="docs-links"><a href="https://github.com/sandpit/sandpit">GitHub</a> · <a href="https://www.npmjs.com/package/sandpit">npm</a></p>
+    </aside>
+    <main class="docs-main">
+      <article class="prose">
+        <h1>{page.data.title}</h1>
+        <Content />
+      </article>
+      <nav class="docs-pager" aria-label="Previous and next">
+        {previous ? <a href={href(previous.id)} rel="prev">← {previous.data.title}</a> : <span />}
+        {next ? <a href={href(next.id)} rel="next">{next.data.title} →</a> : <span />}
+      </nav>
+    </main>
+  </div>
+</Base>

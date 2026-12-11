@@ -1,0 +1,7 @@
+{
+  "//": "The site is its own package so the bundler keeps its side effects. The library's package.json sets sideEffects to false, which would remove every sketch.",
+  "name": "sandpit-site",
+  "private": true,
+  "type": "module",
+  "sideEffects": true
+}

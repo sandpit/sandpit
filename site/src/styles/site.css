@@ -53,20 +53,47 @@ a:hover { text-decoration-color: currentColor; }
   .frame p:not(.frame-hint) { display: none; }
 }
 
-/* lil-gui, in the site's colors */
-.lil-gui {
-  --background-color: rgb(21 21 23 / 0.9);
-  --widget-color: #2a2a2e;
-  --hover-color: #343439;
-  --focus-color: #3d3d43;
-  --number-color: var(--accent);
-  --string-color: #a8e6a3;
-  --font-family: var(--sans);
-  --font-size: 12px;
-  --input-font-size: 12px;
-  --widget-border-radius: 4px;
+/* Tweakpane, in the site's colors */
+:root {
+  --tp-base-background-color: rgb(16 16 18 / 0.82);
+  --tp-base-shadow-color: rgb(0 0 0 / 0.35);
+  --tp-base-border-radius: 12px;
+  --tp-base-font-family: var(--sans);
+  --tp-blade-border-radius: 6px;
+  --tp-blade-value-width: 150px;
+  --tp-button-background-color: rgb(255 255 255 / 0.08);
+  --tp-button-background-color-hover: rgb(255 255 255 / 0.13);
+  --tp-button-background-color-focus: rgb(255 255 255 / 0.15);
+  --tp-button-background-color-active: rgb(255 255 255 / 0.2);
+  --tp-button-foreground-color: var(--text);
+  --tp-container-background-color: rgb(255 255 255 / 0.05);
+  --tp-container-background-color-hover: rgb(255 255 255 / 0.08);
+  --tp-container-background-color-focus: rgb(255 255 255 / 0.1);
+  --tp-container-background-color-active: rgb(255 255 255 / 0.12);
+  --tp-container-foreground-color: var(--text);
+  --tp-groove-foreground-color: rgb(255 255 255 / 0.1);
+  --tp-input-background-color: rgb(255 255 255 / 0.06);
+  --tp-input-background-color-hover: rgb(255 255 255 / 0.09);
+  --tp-input-background-color-focus: rgb(255 255 255 / 0.12);
+  --tp-input-background-color-active: rgb(255 255 255 / 0.14);
+  --tp-input-foreground-color: var(--text);
+  --tp-label-foreground-color: var(--muted);
+  --tp-monitor-background-color: rgb(255 255 255 / 0.04);
+  --tp-monitor-foreground-color: var(--muted);
 }
-.lil-gui.root { border-radius: 10px; overflow: hidden; backdrop-filter: blur(12px); }
+.tp-dfwv { top: 12px !important; right: 12px !important; width: 280px !important; }
+.tp-rotv { border: 1px solid var(--line); backdrop-filter: blur(16px); }
+
+/* Code from Pierre's highlighter */
+pre.highlights {
+  margin: 0;
+  padding: 20px 24px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface) !important;
+  font: 13px/1.65 var(--mono);
+}
 
 /* A button over the sketch, such as the marbles' tilt button */
 .tilt {
@@ -85,7 +112,7 @@ a:hover { text-decoration-color: currentColor; }
 
 /* Gallery previews hide everything but the sketch */
 [data-embed] .frame,
-[data-embed] .lil-gui,
+[data-embed] .tp-dfwv,
 [data-embed] .tilt { display: none; }
 
 /* Links back from pages that are not sketches */

@@ -1,5 +1,5 @@
 import Sandpit, { createNoise, lerp, type Noise, type Random } from 'sandpit'
-import { createProgram } from '../../gl'
+import { createProgram, hexToRgb } from '../../gl'
 
 // The shader loops over a fixed array. 128 vec2 uniforms fit the WebGL2 minimum of 224 vectors.
 const MAX = 128
@@ -9,22 +9,19 @@ const settings = sandpit.settings({
   count: { value: 60, min: 8, max: MAX, step: 1 },
   speed: { value: 0.5, min: 0, max: 2, step: 0.05 },
   drift: { value: 1, min: 0, max: 3, step: 0.05 },
-  style: { value: ['Neon', 'Glass'] },
-  palette: { value: ['Lagoon', 'Ember', 'Orchid', 'Glaze', 'Cathedral'] },
-  edge: { value: 6, min: 0, max: 20, step: 0.5 },
-  glow: { value: 0.6, min: 0, max: 1.5, step: 0.05 },
+  palette: { value: ['Graphite', 'Ember', 'Blueprint'] },
+  detail: { value: ['Rings', 'Grid', 'Plain'] },
+  weight: { value: 1, min: 0.5, max: 3, step: 0.25 },
   seed: 'voronoi',
 }, { clear: false })
 
-// Cosine palettes: color(t) = a + b * cos(2π(c * t + d)), after Inigo Quilez
-type Rgb = readonly [number, number, number]
-const PALETTES: Record<string, readonly [a: Rgb, b: Rgb, c: Rgb, d: Rgb]> = {
-  Cathedral: [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [1, 1, 1], [0.0, 0.33, 0.67]],
-  Ember: [[0.5, 0.3, 0.2], [0.5, 0.4, 0.3], [1, 1, 0.5], [0.0, 0.1, 0.2]],
-  Lagoon: [[0.2, 0.4, 0.5], [0.3, 0.4, 0.4], [1, 1, 1], [0.5, 0.55, 0.6]],
-  Orchid: [[0.55, 0.4, 0.6], [0.45, 0.35, 0.4], [1, 1, 1], [0.0, 0.2, 0.15]],
-  Glaze: [[0.78, 0.74, 0.68], [0.22, 0.22, 0.26], [1, 1, 1], [0.0, 0.15, 0.3]],
+// Ink on ground. The accent marks the seeds and the cell you hold.
+const PALETTES: Record<string, { ground: string, ink: string, accent: string }> = {
+  Graphite: { ground: '#0f0f10', ink: '#e9e5dc', accent: '#ffffff' },
+  Ember: { ground: '#15110f', ink: '#efe5d8', accent: '#ff7a59' },
+  Blueprint: { ground: '#0a1830', ink: '#a9c6e8', accent: '#ffffff' },
 }
+const DETAILS = ['Rings', 'Grid', 'Plain']
 
 const gl = sandpit.context
 const { program, uniform } = createProgram(gl, `#version 300 es
@@ -34,28 +31,30 @@ uniform vec2 resolution;
 uniform vec2 seeds[MAX];
 uniform int count;
 uniform int grabbed;
-uniform int neon;
+uniform int detail;
 uniform float cell;
-uniform float line;
-uniform float glow;
+uniform float scale;
+uniform float weight;
 uniform float time;
-uniform float salt;
-uniform vec3 a, b, c, d;
+uniform vec3 ground, ink, accent;
 out vec4 color;
 
-float hash(float n) {
-  return fract(sin(n * 127.1 + salt * 311.7) * 43758.5453);
-}
-
-vec3 palette(float t) {
-  return a + b * cos(6.28318 * (c * t + d));
-}
-
 // Distance from p to the border between seed s and seed o, positive on the side of s
-float border(vec2 p, vec2 s, vec2 o, out vec2 normal) {
+float border(vec2 p, vec2 s, vec2 o) {
   vec2 gap = o - s;
-  normal = gap / max(length(gap), 1e-6);
-  return dot(0.5 * (s + o) - p, normal);
+  return dot(0.5 * (s + o) - p, gap / max(length(gap), 1e-6));
+}
+
+// How much a line of width w covers a pixel at distance d, both in device pixels.
+// A line thinner than one device pixel fades instead of breaking up.
+float stroke(float d, float w) {
+  return clamp(0.5 * max(w, 1.0) + 0.5 - d, 0.0, 1.0) * min(w, 1.0);
+}
+
+float segment(vec2 q, vec2 from, vec2 to) {
+  vec2 along = to - from;
+  float h = clamp(dot(q - from, along) / dot(along, along), 0.0, 1.0);
+  return length(q - from - along * h);
 }
 
 void main() {
@@ -66,66 +65,65 @@ void main() {
   // Keep the three nearest seeds. Near a corner, the third seed can own the closest border.
   float f1 = 1e9, f2 = 1e9, f3 = 1e9;
   vec2 s1 = vec2(0), s2 = vec2(0), s3 = vec2(0);
-  int i1 = 0;
+  int i1 = -2, i2 = -2, i3 = -2;
   for (int i = 0; i < MAX; i++) {
     if (i >= count) break;
     vec2 s = seeds[i];
     vec2 v = p - s;
     float dd = dot(v, v);
     if (dd < f1) {
-      f3 = f2; s3 = s2;
-      f2 = f1; s2 = s1;
+      f3 = f2; s3 = s2; i3 = i2;
+      f2 = f1; s2 = s1; i2 = i1;
       f1 = dd; s1 = s; i1 = i;
     } else if (dd < f2) {
-      f3 = f2; s3 = s2;
-      f2 = dd; s2 = s;
+      f3 = f2; s3 = s2; i3 = i2;
+      f2 = dd; s2 = s; i2 = i;
     } else if (dd < f3) {
-      f3 = dd; s3 = s;
+      f3 = dd; s3 = s; i3 = i;
     }
   }
-  vec2 n2, n3;
-  float e2 = border(p, s1, s2, n2);
-  float e3 = border(p, s1, s3, n3);
-  float edge = min(e2, e3);
-  vec2 n = e2 < e3 ? n2 : n3;
-  float center = sqrt(f1) / cell;
+  float e2 = border(p, s1, s2);
+  float e3 = border(p, s1, s3);
+  int neighbor = e2 < e3 ? i2 : i3;
+  bool held = i1 == grabbed || neighbor == grabbed;
 
-  float t = hash(float(i1));
-  vec3 base = palette(t + 0.04 * sin(time * 0.7 + t * 6.28318));
-  float aa = pixel;
-  float lead = 1.0 - smoothstep(line - aa, line + aa, edge);
-  float beyond = max(edge - line, 0.0);
-  vec3 shade;
+  // Measure in device pixels from here on, so lines stay crisp at any pixel ratio
+  float edge = min(e2, e3) / pixel;
+  vec2 q = (p - s1) / pixel;
+  float r = length(q);
+  float w = weight * scale;
 
-  if (neon == 1) {
-    // Dark cells that light up along their borders, each side in its own color
-    shade = base * 0.05 * max(1.2 - 0.5 * center, 0.3);
-    float halo = exp(-beyond / (cell * (0.03 + 0.12 * glow)));
-    shade += base * halo * (0.4 + glow);
-    float core = 1.0 - smoothstep(line * 0.5 - aa, line * 0.5 + aa, edge);
-    shade = mix(shade, mix(base, vec3(1.0), 0.6), core);
-  } else {
-    // Light the glass as a bevel that rises from the lead toward the middle of the cell.
-    // The slope comes from the border distance, so there is no seam at the edges.
-    float bevel = 0.22 * cell;
-    float k = clamp(beyond / bevel, 0.0, 1.0);
-    float slope = 6.0 * k * (1.0 - k) / bevel;
-    vec3 normal = normalize(vec3(n * slope * bevel * 0.8, 1.0));
-    vec3 light = normalize(vec3(-0.45, 0.55, 0.75));
-    float diffuse = max(dot(normal, light), 0.0);
-    float specular = pow(max(dot(normal, normalize(light + vec3(0, 0, 1))), 0.0), 48.0);
+  vec3 shade = ground * (1.0 - 0.3 * dot(p, p));
+  if (i1 == grabbed) shade = mix(shade, accent, 0.05);
 
-    // Light seems to pass through the middle of each pane
-    float body = 0.75 + 0.45 * exp(-center * center * 1.5);
-    shade = base * (0.25 + 0.85 * diffuse) * body;
-    shade += specular * 0.55;
-    shade += base * glow * 0.6 * exp(-beyond / (0.06 * cell));
-    shade = mix(shade, vec3(0.025, 0.022, 0.03), lead);
+  if (detail == 0) {
+    // Faint rings of equal distance that spread slowly from each seed.
+    // They fade near the border and the seed mark, so the main lines stay clear.
+    float spacing = 0.18 * cell / pixel;
+    float d = abs(fract(r / spacing - time * 0.3 + 0.5) - 0.5) * spacing;
+    float fade = smoothstep(w + 2.0 * scale, w + 10.0 * scale, edge) * smoothstep(9.0 * scale, 16.0 * scale, r);
+    shade = mix(shade, held ? accent : ink, stroke(d, max(0.75 * w, 1.0)) * 0.14 * fade);
+  } else if (detail == 1) {
+    // A dotted grid, fixed to the page like drafting paper
+    float spacing = 16.0 * scale;
+    vec2 g = mod(gl_FragCoord.xy - 0.5 * resolution + 0.5 * spacing, spacing) - 0.5 * spacing;
+    shade = mix(shade, ink, clamp(0.75 * scale + 0.5 - length(g), 0.0, 1.0) * 0.2);
   }
 
-  if (i1 == grabbed) shade *= 1.2;
-  shade *= 1.0 - 0.3 * dot(p, p);
-  color = vec4(clamp(shade, 0.0, 1.0), 1.0);
+  shade = mix(shade, held ? accent : ink, stroke(edge, w) * 0.85);
+
+  // A small registration mark at each seed: a dot inside a broken crosshair
+  float gap = 2.5 * scale;
+  float arm = 6.0 * scale;
+  float crosshair = min(
+    min(segment(q, vec2(gap, 0), vec2(arm, 0)), segment(q, vec2(-gap, 0), vec2(-arm, 0))),
+    min(segment(q, vec2(0, gap), vec2(0, arm)), segment(q, vec2(0, -gap), vec2(0, -arm)))
+  );
+  float mark = max(stroke(crosshair, w), clamp(1.1 * scale + 0.5 - r, 0.0, 1.0));
+  if (i1 == grabbed) mark = max(mark, stroke(abs(r - 11.0 * scale), w));
+  shade = mix(shade, accent, mark);
+
+  color = vec4(shade, 1.0);
 }`)
 gl.useProgram(program)
 
@@ -137,7 +135,6 @@ const positions = new Float32Array(MAX * 2)
 
 let random: Random
 let noise: Noise
-let salt = 0
 let time = 0
 let grabbed = -1
 let tap: { x: number, y: number, at: number, moved: boolean } | undefined
@@ -149,7 +146,6 @@ function aspect (): number {
 function restart (): void {
   random = sandpit.random(settings.seed)
   noise = createNoise(random)
-  salt = random() * 10
   pushes.fill(0)
   grabbed = -1
 
@@ -250,7 +246,7 @@ sandpit.loop = ({ delta }) => {
     const x = ((homes[i * 2] ?? 0) - 0.5) * ratio + driftX
     const y = (homes[i * 2 + 1] ?? 0) - 0.5 + driftY
 
-    // Push nearby seeds away from a hovering mouse, like a lens through the glass
+    // Push nearby seeds away from a hovering mouse, like a lens over the drawing
     let targetX = 0
     let targetY = 0
     if (hovering) {
@@ -275,16 +271,14 @@ sandpit.loop = ({ delta }) => {
   gl.uniform2fv(uniform('seeds'), positions)
   gl.uniform1i(uniform('count'), count)
   gl.uniform1i(uniform('grabbed'), grabbed)
-  gl.uniform1i(uniform('neon'), settings.style === 'Neon' ? 1 : 0)
+  gl.uniform1i(uniform('detail'), DETAILS.indexOf(settings.detail))
   gl.uniform1f(uniform('cell'), cell)
-  gl.uniform1f(uniform('line'), (settings.edge / 200) * cell)
-  gl.uniform1f(uniform('glow'), settings.glow)
+  gl.uniform1f(uniform('scale'), gl.drawingBufferHeight / Math.max(sandpit.height, 1))
+  gl.uniform1f(uniform('weight'), settings.weight)
   gl.uniform1f(uniform('time'), time)
-  gl.uniform1f(uniform('salt'), salt)
-  gl.uniform3f(uniform('a'), ...palette[0])
-  gl.uniform3f(uniform('b'), ...palette[1])
-  gl.uniform3f(uniform('c'), ...palette[2])
-  gl.uniform3f(uniform('d'), ...palette[3])
+  gl.uniform3f(uniform('ground'), ...hexToRgb(palette.ground))
+  gl.uniform3f(uniform('ink'), ...hexToRgb(palette.ink))
+  gl.uniform3f(uniform('accent'), ...hexToRgb(palette.accent))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
 }
 

@@ -127,3 +127,7 @@ footer {
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+.site-nav { display: flex; gap: 24px; margin-bottom: clamp(32px, 6vh, 64px); font-size: 0.95rem; }
+.site-nav a { color: var(--muted); text-decoration: none; }
+.site-nav a:hover { color: var(--text); }

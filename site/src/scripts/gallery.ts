@@ -1,4 +1,4 @@
-import { sketches } from './sketches'
+import { sketches } from '../sketches'
 
 const gallery = document.getElementById('gallery')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
