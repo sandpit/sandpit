@@ -1,4 +1,4 @@
-import Sandpit, { createNoise, lerp, TWO_PI } from 'sandpit'
+import Sandpit, { createNoise, TWO_PI } from 'sandpit'
 
 const sandpit = new Sandpit('#app', '2d')
 const settings = sandpit.settings({
@@ -10,7 +10,7 @@ const settings = sandpit.settings({
   hue: { value: 200, min: 0, max: 360, step: 1 },
   trails: true,
   seed: 'play',
-})
+}, { record: true })
 
 // One random number from 0 to 1 for each circle. The same seed gives the same numbers.
 let offsets: number[] = []
@@ -32,15 +32,8 @@ sandpit.touch = () => {
   settings.seed = Math.random().toString(36).slice(2, 8)
 }
 
-let centerX = sandpit.width / 2
-let centerY = sandpit.height / 2
-
-sandpit.loop = ({ elapsed, delta }) => {
-  const { context, input, width, height } = sandpit
-  const ease = 1 - Math.exp(-delta / 200)
-  centerX = lerp(centerX, input.x ?? width / 2, ease)
-  centerY = lerp(centerY, input.y ?? height / 2, ease)
-
+sandpit.loop = ({ elapsed }) => {
+  const { context, width, height } = sandpit
   if (settings.trails) {
     // A see-through fill fades the last frames, instead of clearing them
     context.fillStyle = 'rgb(10 10 10 / 0.15)'
@@ -55,8 +48,8 @@ sandpit.loop = ({ elapsed, delta }) => {
     const angle = (index / offsets.length) * TWO_PI + time
     // Each circle reads the noise at its own place, so each one moves differently
     const wobble = 1 + noise(offset * 10, time * 0.5) * settings.wobble
-    const x = centerX + Math.cos(angle) * settings.radius * wobble
-    const y = centerY + Math.sin(angle) * settings.radius * wobble
+    const x = width / 2 + Math.cos(angle) * settings.radius * wobble
+    const y = height / 2 + Math.sin(angle) * settings.radius * wobble
     context.fillStyle = `oklch(75% 0.15 ${settings.hue + offset * 60})`
     context.beginPath()
     context.arc(x, y, settings.size * (0.5 + offset), 0, TWO_PI)

@@ -18,12 +18,6 @@ Change `40` to `120`. The sketch runs again as you type.
 
 Open the panel and move `speed`. Then look at the address bar: every value is in the URL, so a link shows the sketch exactly as you see it.
 
-## The pointer
-
-`sandpit.input` has the pointer position, relative to the canvas. Mouse, touch, and pen all work the same way.
-
-The center moves part of the way to the pointer each frame. `delta` is the time since the last frame, so the movement is the same on 60Hz and 120Hz screens. With no pointer, the center goes back to the middle.
-
 ## Many circles
 
 A `for` loop draws `count` circles. Each one gets an equal share of the ring: `index / count` of a full turn, `TWO_PI`.
