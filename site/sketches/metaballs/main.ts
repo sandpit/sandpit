@@ -96,6 +96,8 @@ sandpit.loop = ({ delta }) => {
   // Pixels in the drawing buffer, which can differ from CSS pixels
   const ratio = gl.drawingBufferWidth / width
   const count = settings.count
+  // Size is for an 800 pixel canvas, so small canvases show the same picture, not one big blob
+  const radius = settings.size * Math.min(width, height) / 800 * ratio
 
   balls.forEach((ball, index) => {
     ball.x += Math.cos(ball.angle) * ball.speed * step
@@ -106,13 +108,13 @@ sandpit.loop = ({ delta }) => {
     ball.x = Math.min(Math.max(ball.x, 0), width)
     ball.y = Math.min(Math.max(ball.y, 0), height)
     // gl_FragCoord starts at the bottom left, and the canvas starts at the top left
-    data.set([ball.x * ratio, (height - ball.y) * ratio, settings.size * ball.scale * ratio], index * 3)
+    data.set([ball.x * ratio, (height - ball.y) * ratio, radius * ball.scale], index * 3)
   })
 
   // The pointer takes the place of the last ball
   let total = count
   if (input.inFrame && input.x !== undefined && input.y !== undefined && count < MAX_BALLS) {
-    data.set([input.x * ratio, (height - input.y) * ratio, settings.size * ratio], count * 3)
+    data.set([input.x * ratio, (height - input.y) * ratio, radius], count * 3)
     total++
   }
 

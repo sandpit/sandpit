@@ -49,10 +49,37 @@ sketches.forEach((sketch, index) => {
   heading.append(link, number)
   const description = Object.assign(document.createElement('p'), { textContent: sketch.description })
 
+  forwardHover(item, preview)
   item.append(preview, heading, description)
   gallery?.append(item)
   if (!reducedMotion) observer.observe(preview)
 })
+
+/**
+ * The card link covers the preview, so a click opens the sketch. A mouse that moves over
+ * the preview still reaches the sketch: the preview is on this site, so the gallery can
+ * send pointer events to its canvas. Touch scrolls the page instead.
+ */
+function forwardHover (card: HTMLElement, preview: HTMLElement): void {
+  let inside = false
+  const send = (type: string, event: PointerEvent, x: number, y: number): void => {
+    const canvas = preview.querySelector('iframe')?.contentDocument?.querySelector('#app canvas')
+    canvas?.dispatchEvent(new PointerEvent(type, { pointerId: event.pointerId, pointerType: 'mouse', clientX: x, clientY: y }))
+  }
+  const update = (event: PointerEvent): void => {
+    if (event.pointerType !== 'mouse') return
+    const rect = preview.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+    const over = event.type !== 'pointerleave' && x >= 0 && y >= 0 && x <= rect.width && y <= rect.height
+    if (over && !inside) send('pointerenter', event, x, y)
+    if (over) send('pointermove', event, x, y)
+    if (!over && inside) send('pointerleave', event, x, y)
+    inside = over
+  }
+  card.addEventListener('pointermove', update)
+  card.addEventListener('pointerleave', update)
+}
 
 // Copy the install command
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {

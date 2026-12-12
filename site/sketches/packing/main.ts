@@ -3,7 +3,7 @@ import Sandpit, { TWO_PI, type Random } from 'sandpit'
 const sandpit = new Sandpit('#app', '2d')
 const settings = sandpit.settings({
   palette: { value: ['Sunset', 'Pool', 'Candy', 'Mono'] },
-  style: { value: ['Mixed', 'Filled', 'Rings'] },
+  style: { value: ['Filled', 'Mixed', 'Rings'] },
   gap: { value: 3, min: 0, max: 12, step: 0.5 },
   smallest: { value: 2, min: 1, max: 10, step: 0.5 },
   largest: { value: 140, min: 10, max: 400, step: 5 },
