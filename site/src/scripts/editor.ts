@@ -9,6 +9,8 @@ import { messageFrom } from './runner'
 
 const RUN_DELAY = 300
 const HASH_KEY = 'code'
+const STEP_KEY = 'step'
+const COLLAPSED_KEY = 'sandpit:steps-collapsed'
 /** The most code a share link can hold. A small link can expand to a huge string. */
 const MAX_SHARED_BYTES = 256 * 1024
 
@@ -16,17 +18,68 @@ const layout = document.querySelector<HTMLElement>('.editor')
 const input = document.querySelector<HTMLElement>('.editor-input')
 const stage = document.querySelector<HTMLElement>('.editor-sketch')
 const status = document.querySelector<HTMLOutputElement>('.editor-status')
-const { code: original, storageKey } = readData()
+const { code: pageCode, storageKey: pageKey, steps } = readData()
 
-/** Reads the code and storage key that the page put in a JSON script tag. */
-function readData (): { code: string, storageKey: string } {
+interface Step { title: string, html: string, code?: string }
+
+function stringField (data: unknown, key: string): string | undefined {
+  const value: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, key) : undefined
+  return typeof value === 'string' ? value : undefined
+}
+
+/** Reads the code, storage key, and steps that the page put in a JSON script tag. */
+function readData (): { code: string, storageKey: string, steps: Step[] } {
   const data: unknown = JSON.parse(document.getElementById('editor-data')?.textContent ?? '{}')
-  const field = (key: string): string => {
-    const value: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, key) : undefined
-    if (typeof value !== 'string') throw new Error(`The editor needs a "${key}" string`)
-    return value
+  const code = stringField(data, 'code')
+  const storageKey = stringField(data, 'storageKey')
+  if (code === undefined || storageKey === undefined) throw new Error('The editor needs "code" and "storageKey" strings')
+  const list: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'steps') : undefined
+  const steps = Array.isArray(list)
+    ? list.flatMap((item: unknown): Step[] => {
+      const title = stringField(item, 'title')
+      const html = stringField(item, 'html')
+      const stepCode = stringField(item, 'code')
+      if (title === undefined || html === undefined) return []
+      return [stepCode === undefined ? { title, html } : { title, html, code: stepCode }]
+    })
+    : []
+  return { code, storageKey, steps }
+}
+
+// The playground's steps each have code, and each step keeps its own edits.
+// A sketch's notes have no code, so the sketch stays in the editor as you read.
+let stepIndex = 0
+const stepsHaveCode = steps.some((step) => step.code !== undefined)
+const originalCode = (): string => steps[stepIndex]?.code ?? pageCode
+const storageKey = (): string => (stepsHaveCode ? `${pageKey}:${stepIndex + 1}` : pageKey)
+
+/** Puts the step, and shared code if any, in the URL hash. */
+function writeHash (code?: string): void {
+  const params = new URLSearchParams()
+  if (steps.length > 1) params.set(STEP_KEY, String(stepIndex + 1))
+  if (code !== undefined) params.set(HASH_KEY, code)
+  const hash = params.toString()
+  history.replaceState(history.state, '', hash ? `#${hash}` : location.pathname + location.search)
+}
+
+/** Shows a step's notes, and updates the step buttons. */
+function showStep (index: number): void {
+  stepIndex = Math.min(Math.max(index, 0), Math.max(steps.length - 1, 0))
+  const step = steps[stepIndex]
+  if (!step) return
+  const title = document.querySelector('.editor-step-title')
+  const body = document.querySelector('.editor-step-body')
+  if (title) title.innerHTML = step.title
+  if (body) {
+    body.innerHTML = step.html
+    body.scrollTop = 0
   }
-  return { code: field('code'), storageKey: field('storageKey') }
+  const count = document.querySelector('.editor-step-count')
+  if (count) count.textContent = `${stepIndex + 1} / ${steps.length}`
+  const previous = document.querySelector<HTMLButtonElement>('[data-action="previous-step"]')
+  const next = document.querySelector<HTMLButtonElement>('[data-action="next-step"]')
+  if (previous) previous.disabled = stepIndex === 0
+  if (next) next.disabled = stepIndex === steps.length - 1
 }
 
 function showStatus (text: string, isError = false): void {
@@ -61,7 +114,10 @@ async function decode (text: string): Promise<string> {
 
 /** The code from a share link, then the code saved in this browser, then the original. */
 async function startingCode (): Promise<string> {
-  const shared = new URLSearchParams(location.hash.slice(1)).get(HASH_KEY)
+  const params = new URLSearchParams(location.hash.slice(1))
+  const step = Number(params.get(STEP_KEY))
+  if (Number.isInteger(step) && step > 0) showStep(step - 1)
+  const shared = params.get(HASH_KEY)
   if (shared) {
     try {
       return await decode(shared)
@@ -69,7 +125,7 @@ async function startingCode (): Promise<string> {
       showStatus('The link has code that could not be read, so the editor shows the original.', true)
     }
   }
-  return localStorage.getItem(storageKey) ?? original
+  return localStorage.getItem(storageKey()) ?? originalCode()
 }
 
 // Each run gets a number, so a slow run cannot replace a newer one
@@ -186,8 +242,8 @@ async function start (): Promise<void> {
       EditorView.updateListener.of((update) => {
         if (!update.docChanged) return
         const text = update.state.doc.toString()
-        if (text === original) localStorage.removeItem(storageKey)
-        else localStorage.setItem(storageKey, text)
+        if (text === originalCode()) localStorage.removeItem(storageKey())
+        else localStorage.setItem(storageKey(), text)
         clearTimeout(timer)
         timer = setTimeout(() => run(text), RUN_DELAY)
       }),
@@ -196,8 +252,7 @@ async function start (): Promise<void> {
   run(code)
 
   document.querySelector('[data-action="share"]')?.addEventListener('click', async () => {
-    const hash = `#${HASH_KEY}=${await encode(view.state.doc.toString())}`
-    history.replaceState(history.state, '', hash)
+    writeHash(await encode(view.state.doc.toString()))
     try {
       await navigator.clipboard.writeText(location.href)
       showStatus('link copied')
@@ -207,8 +262,32 @@ async function start (): Promise<void> {
   })
 
   document.querySelector('[data-action="reset"]')?.addEventListener('click', () => {
-    history.replaceState(history.state, '', location.pathname)
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: original } })
+    writeHash()
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: originalCode() } })
+  })
+
+  const goTo = (index: number): void => {
+    showStep(index)
+    writeHash()
+    if (!stepsHaveCode) return
+    const code = localStorage.getItem(storageKey()) ?? originalCode()
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code } })
+  }
+  document.querySelector('[data-action="previous-step"]')?.addEventListener('click', () => goTo(stepIndex - 1))
+  document.querySelector('[data-action="next-step"]')?.addEventListener('click', () => goTo(stepIndex + 1))
+
+  // The notes can fold down to their heading, to give the code more room
+  const toggle = document.querySelector<HTMLButtonElement>('[data-action="toggle-steps"]')
+  const setCollapsed = (collapsed: boolean): void => {
+    layout?.toggleAttribute('data-steps-collapsed', collapsed)
+    toggle?.setAttribute('aria-expanded', String(!collapsed))
+    if (toggle) toggle.textContent = collapsed ? 'show' : 'hide'
+  }
+  setCollapsed(localStorage.getItem(COLLAPSED_KEY) === 'true')
+  toggle?.addEventListener('click', () => {
+    const collapsed = !layout?.hasAttribute('data-steps-collapsed')
+    localStorage.setItem(COLLAPSED_KEY, String(collapsed))
+    setCollapsed(collapsed)
   })
 
   for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-show]')) {

@@ -52,6 +52,53 @@
 .editor-tabs button:hover,
 .editor-tabs button[aria-selected='true'] { color: var(--text); }
 
+/* Step-by-step notes under the code. They scroll on their own, and fold down to the heading. */
+.editor-steps {
+  display: flex;
+  flex: 0 0 40%;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+.editor[data-steps-collapsed] .editor-steps { flex-basis: auto; }
+.editor[data-steps-collapsed] .editor-step-body { display: none; }
+.editor-steps-head {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0 10px clamp(16px, 3vw, 32px);
+  font-size: 12px;
+}
+.editor-step-title { margin: 0; font-size: inherit; font-weight: 500; }
+.editor-steps-head button {
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.editor-steps-head button:hover { color: var(--text); }
+.editor-step-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 clamp(16px, 3vw, 32px) 16px;
+  overflow-y: auto;
+  color: #b5b5b5;
+  font-size: 13px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.editor-step-body p { max-width: 62ch; margin: 0 0 12px; }
+.editor-step-body :not(pre) > code { color: var(--text); font: inherit; }
+.editor-step-body a { color: var(--text); text-decoration: underline; text-decoration-color: #5e5e5e; text-underline-offset: 4px; }
+
+.editor-step-nav { display: flex; align-items: center; border-left: 1px solid var(--line); }
+.editor-step-count { padding: 0 4px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.editor-bar .editor-step-nav button { border-left: 0; }
+.editor-bar button:disabled { color: #3a3a3a; cursor: default; }
+
 /* A new run loads behind the current one, and replaces it only when it starts */
 .editor-sketch { position: relative; min-height: 0; }
 .editor-sketch iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

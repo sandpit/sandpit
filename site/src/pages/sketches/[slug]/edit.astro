@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro'
 import Editor from '../../../components/Editor.astro'
 import { sketches, type SketchInfo } from '../../../sketches'
+import { notesFor } from '../../../steps'
 
 export function getStaticPaths () {
   return sketches.map((sketch) => ({ params: { slug: sketch.slug }, props: { sketch } }))
@@ -14,6 +15,7 @@ interface Props { sketch: SketchInfo }
 const { sketch } = Astro.props
 const code = sources[`../../../../sketches/${sketch.slug}/main.ts`]
 if (code === undefined) throw new Error(`No source for the sketch "${sketch.slug}"`)
+const steps = await notesFor(`sketches/${sketch.slug}`)
 ---
 
 <Base title={`Edit ${sketch.title} · Sandpit`} description={sketch.description}>
@@ -23,5 +25,6 @@ if (code === undefined) throw new Error(`No source for the sketch "${sketch.slug
     title={`${sketch.slug}/main.ts`}
     current="sketches"
     back={{ href: `/sketches/${sketch.slug}/`, text: '← back' }}
+    steps={steps}
   />
 </Base>

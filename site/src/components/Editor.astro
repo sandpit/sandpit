@@ -1,5 +1,6 @@
 ---
 import Header from './Header.astro'
+import type { Step } from '../steps'
 import '../styles/editor.css'
 
 interface Props {
@@ -11,11 +12,14 @@ interface Props {
   current: 'sketches' | 'play'
   /** A link back to the page this code comes from. */
   back?: { href: string, text: string }
+  /** Notes to read one at a time, under the code. */
+  steps?: Step[]
 }
 
-const { code, storageKey, title, current, back } = Astro.props
+const { code, storageKey, title, current, back, steps = [] } = Astro.props
+const first = steps[0]
 // A JSON script tag ends at the first "</script", so escape every "<"
-const data = JSON.stringify({ code, storageKey }).replaceAll('<', '\\u003c')
+const data = JSON.stringify({ code, storageKey, steps }).replaceAll('<', '\\u003c')
 ---
 
 <div class="editor-page">
@@ -31,10 +35,26 @@ const data = JSON.stringify({ code, storageKey }).replaceAll('<', '\\u003c')
         {back && <a href={back.href}>{back.text}</a>}
       </div>
       <div class="editor-input"></div>
+      {first && (
+        <section class="editor-steps" aria-label="Steps">
+          <div class="editor-steps-head">
+            <h2 class="editor-step-title" set:html={first.title} />
+            <button type="button" data-action="toggle-steps" aria-expanded="true">hide</button>
+          </div>
+          <div class="editor-step-body" set:html={first.html} />
+        </section>
+      )}
       <div class="editor-bar">
         <output class="editor-status" aria-live="polite">loading</output>
         <button type="button" data-action="share">share</button>
         <button type="button" data-action="reset">reset</button>
+        {steps.length > 1 && (
+          <div class="editor-step-nav">
+            <button type="button" data-action="previous-step" aria-label="Previous step" disabled>↑</button>
+            <span class="editor-step-count">1 / {steps.length}</span>
+            <button type="button" data-action="next-step" aria-label="Next step">↓</button>
+          </div>
+        )}
       </div>
     </section>
     <section class="editor-sketch" aria-label="Sketch"></section>

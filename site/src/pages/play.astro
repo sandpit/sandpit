@@ -1,9 +1,13 @@
 ---
 import Base from '../layouts/Base.astro'
 import Editor from '../components/Editor.astro'
-import template from '../../play/main.ts?raw'
+import { playSteps } from '../steps'
+
+const steps = await playSteps()
+const code = steps[0]?.code
+if (code === undefined) throw new Error('The playground needs at least one step')
 ---
 
-<Base title="Play · Sandpit" description="Write a sketch in the browser, and see it run as you type.">
-  <Editor code={template} storageKey="sandpit:play" title="play" current="play" />
+<Base title="Play · Sandpit" description="Learn Sandpit step by step, and see each change run as you type.">
+  <Editor code={code} storageKey="sandpit:play" title="play" current="play" steps={steps} />
 </Base>
