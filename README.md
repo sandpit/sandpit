@@ -65,7 +65,7 @@ The [docs](https://sandpitjs.com/docs/) cover [settings](https://sandpitjs.com/d
 
 ## Sketches
 
-The [`site/sketches`](site/sketches) folder has eighteen sketches. Each one shows one idea, and uses only Sandpit and the browser. See them running at [sandpitjs.com](https://sandpitjs.com/), and open any of them in the editor.
+The [`site/sketches`](site/sketches) folder has seventeen sketches. Each one shows one idea, and uses only Sandpit and the browser. See them running at [sandpitjs.com](https://sandpitjs.com/), and open any of them in the editor.
 
 
 

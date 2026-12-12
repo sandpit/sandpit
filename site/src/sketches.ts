@@ -94,12 +94,6 @@ export const sketches: readonly SketchInfo[] = [
     hint: 'Draw to bring cells to life.',
   },
   {
-    slug: 'tree',
-    title: 'Tree',
-    description: 'A recursive tree that sways in noise. The seed sets its shape.',
-    hint: 'Move left or right to push the wind.',
-  },
-  {
     slug: 'moire',
     title: 'Moiré',
     description: 'Two copies of one pattern overlap, and large ghost shapes appear.',
