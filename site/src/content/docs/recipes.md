@@ -70,6 +70,8 @@ Give the container a size, and Sandpit fills it. For a background that people do
 const sandpit = new Sandpit('#sketch', '2d', { panel: false, queryable: false })
 ```
 
+While the canvas is off screen, Sandpit pauses the loop, so a sketch that people scrolled past does not use the CPU. Turn this off with `pauseOffscreen: false`, for example for a simulation that must keep its time.
+
 The canvas stops touch scrolling, so people can draw on it. If the sketch is interactive and fills the width of a phone screen, leave some page around it that people can scroll with.
 
 ### The panel in development only
@@ -114,6 +116,17 @@ sandpit.resize = layout
 ```
 
 See [Dots](/sketches/dots/) and [Life](/sketches/life/).
+
+### Pause and play
+
+`pause()` stops the loop and keeps the last frame on the canvas. `resume()` starts it again. A button can toggle it:
+
+```js
+button.addEventListener('click', () => {
+  if (sandpit.paused) sandpit.resume()
+  else sandpit.pause()
+})
+```
 
 ### Reduced motion
 

@@ -45,6 +45,11 @@ export interface SandpitOptions {
    * the values and reads the URL, and Sandpit does not load Tweakpane.
    */
   panel?: boolean
+  /**
+   * Pause the loop while the canvas is off screen, and start it again when it scrolls
+   * back into view. Defaults to `true`.
+   */
+  pauseOffscreen?: boolean
 }
 
 export interface RecordOptions {
@@ -172,11 +177,13 @@ export class Sandpit<T extends ContextType = '2d'> {
   private readonly retina: boolean
   private readonly queryable: boolean
   private readonly showPanel: boolean
+  private readonly pauseOffscreen: boolean
   private readonly ownsCanvas: boolean
   // Aborting removes every listener Sandpit adds
   private readonly listeners = new AbortController()
   private readonly pointers = new Map<number, Touch>()
   private resizeObserver: ResizeObserver | undefined
+  private intersectionObserver: IntersectionObserver | undefined
   private panel: SettingsPanel | undefined
   private stats: Stats | undefined
   private animationFrame = 0
@@ -186,6 +193,11 @@ export class Sandpit<T extends ContextType = '2d'> {
   private elapsed = 0
   private previousTime: number | undefined
   private recording = false
+  private stepping = false
+  // pause() and the canvas leaving the screen pause the loop separately, so a sketch
+  // that you paused stays paused when it scrolls back into view
+  private pausedByCode = false
+  private offscreen = false
   // save() captures the canvas right after a frame, while WebGL still has the frame in its buffer
   private pendingCaptures: Array<{ capture: () => void, cancel: (error: Error) => void }> = []
 
@@ -226,6 +238,7 @@ export class Sandpit<T extends ContextType = '2d'> {
     this.retina = options.retina ?? true
     this.queryable = options.queryable ?? true
     this.showPanel = options.panel ?? true
+    this.pauseOffscreen = options.pauseOffscreen ?? true
 
     if (options.stats) {
       this.stats = new Stats()
@@ -350,9 +363,44 @@ export class Sandpit<T extends ContextType = '2d'> {
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas())
     this.resizeObserver.observe(this.canvas)
     this.watchPixelRatio()
+    if (this.pauseOffscreen && typeof IntersectionObserver === 'function') {
+      this.intersectionObserver = new IntersectionObserver((entries) => {
+        const entry = entries.at(-1)
+        if (!entry) return
+        this.offscreen = !entry.isIntersecting
+        if (this.offscreen) {
+          this.halt()
+          this.flushCaptures()
+        } else {
+          this.schedule()
+        }
+      })
+      this.intersectionObserver.observe(this.canvas)
+    }
     this.setup?.()
     if (!this.loop) this.log('There is no loop, so Sandpit draws one frame of nothing. Define sandpit.loop to animate.')
-    this.animationFrame = requestAnimationFrame(this.tick)
+    this.schedule()
+  }
+
+  /** True while the loop waits: after `pause()`, or while the canvas is off screen. */
+  get paused (): boolean {
+    return this.pausedByCode || this.offscreen
+  }
+
+  /**
+   * Pauses the loop until `resume()`. The canvas keeps the last frame, and input hooks
+   * still run. `elapsed` does not count the time while paused.
+   */
+  pause (): void {
+    this.pausedByCode = true
+    this.halt()
+    this.flushCaptures()
+  }
+
+  /** Starts the loop again after `pause()`. */
+  resume (): void {
+    this.pausedByCode = false
+    this.schedule()
   }
 
   /**
@@ -364,9 +412,10 @@ export class Sandpit<T extends ContextType = '2d'> {
     this.state = 'stopped'
     for (const { cancel } of this.pendingCaptures) cancel(new Error('Sandpit: stop() ran before the next frame, so there is nothing to save.'))
     this.pendingCaptures = []
-    cancelAnimationFrame(this.animationFrame)
+    this.halt()
     this.listeners.abort()
     this.resizeObserver?.disconnect()
+    this.intersectionObserver?.disconnect()
     this.panel?.destroy()
     this.stats?.dom.remove()
     if (this.ownsCanvas) this.canvas.remove()
@@ -387,8 +436,14 @@ export class Sandpit<T extends ContextType = '2d'> {
           resolve()
         }, 'image/png')
       }
-      if (this.state === 'running') this.pendingCaptures.push({ capture, cancel: reject })
-      else capture()
+      if (this.state !== 'running') {
+        capture()
+      } else if (this.paused && !this.recording) {
+        this.pendingCaptures.push({ capture, cancel: reject })
+        this.flushCaptures()
+      } else {
+        this.pendingCaptures.push({ capture, cancel: reject })
+      }
     })
   }
 
@@ -402,7 +457,7 @@ export class Sandpit<T extends ContextType = '2d'> {
     if (this.state !== 'running') throw new Error('Sandpit: call start() before record().')
     if (this.recording) throw new Error('Sandpit: a recording is already running.')
     this.recording = true
-    cancelAnimationFrame(this.animationFrame)
+    this.halt()
     try {
       const scale = Math.min(1, width / this.canvas.width)
       // H.264 needs an even width and height
@@ -439,32 +494,66 @@ export class Sandpit<T extends ContextType = '2d'> {
       download(file, `${name}.${encoder.format}`)
     } finally {
       this.recording = false
-      if (this.state === 'running') {
-        // Start the clock again from here, so elapsed time does not jump
-        this.previousTime = undefined
-        this.animationFrame = requestAnimationFrame(this.tick)
-      }
+      this.schedule()
     }
   }
 
   private tick = (now: number): void => {
+    this.animationFrame = 0
     const delta = this.previousTime === undefined ? 0 : now - this.previousTime
     this.previousTime = now
     this.step(delta)
-    if (this.state === 'running' && !this.recording) this.animationFrame = requestAnimationFrame(this.tick)
+    // `loop` can call resume(), which may have scheduled the next frame already
+    if (this.animationFrame === 0 && this.state === 'running' && !this.recording && !this.paused) {
+      this.animationFrame = requestAnimationFrame(this.tick)
+    }
+  }
+
+  /** Starts the loop, unless it is already scheduled, stopped, paused, or recording. */
+  private schedule (): void {
+    if (this.animationFrame !== 0 || this.state !== 'running' || this.recording || this.paused) return
+    // Start the clock again from here, so elapsed time does not jump
+    this.previousTime = undefined
+    this.animationFrame = requestAnimationFrame(this.tick)
+  }
+
+  private halt (): void {
+    cancelAnimationFrame(this.animationFrame)
+    this.animationFrame = 0
   }
 
   /** Runs one frame. */
   private step (delta: number): void {
-    this.stats?.begin()
-    this.elapsed += delta
-    if (this.autoClear) this.clear()
-    this.loop?.({ frame: this.frameCount, elapsed: this.elapsed, delta })
-    this.frameCount++
+    this.stepping = true
+    try {
+      this.stats?.begin()
+      this.elapsed += delta
+      if (this.autoClear) this.clear()
+      this.loop?.({ frame: this.frameCount, elapsed: this.elapsed, delta })
+      this.frameCount++
+      const captures = this.pendingCaptures
+      this.pendingCaptures = []
+      for (const { capture } of captures) capture()
+      this.stats?.end()
+    } finally {
+      this.stepping = false
+    }
+  }
+
+  /**
+   * Saves the captures that wait for a frame, when no frame is coming because the loop
+   * paused. WebGL may have cleared its buffer since the last frame, so it draws one more.
+   */
+  private flushCaptures (): void {
+    // During a frame or a recording, the next step saves them
+    if (this.pendingCaptures.length === 0 || this.stepping || this.recording) return
+    if (this.surface.kind === 'webgl') {
+      this.step(0)
+      return
+    }
     const captures = this.pendingCaptures
     this.pendingCaptures = []
     for (const { capture } of captures) capture()
-    this.stats?.end()
   }
 
   /** Matches the drawing buffer to the canvas size and pixel ratio. */

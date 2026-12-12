@@ -23,7 +23,7 @@ sandpit.orientation = ({ alpha, beta, gamma }) => {} // see enableOrientation()
 
 1. `new Sandpit()` makes and sizes the canvas, so `width` and `height` are ready before `start()`.
 2. `start()` adds the input listeners, then calls `setup` once.
-3. Each frame, Sandpit clears the canvas if `autoClear` is on, then calls `loop`.
+3. Each frame, Sandpit clears the canvas if `autoClear` is on, then calls `loop`. Frames stop while the sketch is paused or off screen.
 4. When the canvas changes size, Sandpit sizes it again, which clears it, then calls `resize`. A move to a screen with a different pixel ratio counts too.
 5. Pointer hooks run when the browser sends the event, between frames. Sandpit updates `input` before it calls them.
 6. `change` runs after a setting changes, from the panel or from your code.
