@@ -1,6 +1,6 @@
 ---
 title: Input
-order: 4
+order: 5
 ---
 
 Sandpit uses Pointer Events, so mouse, touch, and pen work the same way. Positions are in CSS pixels, relative to the canvas.

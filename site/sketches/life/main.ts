@@ -66,14 +66,20 @@ function draw (fromX: number, fromY: number, toX: number, toY: number): void {
   }
 }
 
+// Each pointer event moves a touch from (previousX, previousY) to (x, y)
+sandpit.touch = (event) => {
+  const touch = sandpit.input.touches.find(({ id }) => id === event.pointerId)
+  if (touch) draw(touch.x, touch.y, touch.x, touch.y)
+}
+sandpit.move = (event) => {
+  const touch = sandpit.input.touches.find(({ id }) => id === event.pointerId)
+  if (touch?.pressed) draw(touch.previousX, touch.previousY, touch.x, touch.y)
+}
+
 const SHADES = 4
 
 sandpit.loop = ({ delta }) => {
   const { context } = sandpit
-  for (const touch of sandpit.input.touches) {
-    if (touch.pressed) draw(touch.previousX, touch.previousY, touch.x, touch.y)
-  }
-
   // Run generations at a fixed rate, whatever the frame rate
   waiting += Math.min(delta, 250)
   const interval = 1000 / settings.rate

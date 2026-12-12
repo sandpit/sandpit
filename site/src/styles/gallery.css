@@ -130,3 +130,17 @@
 .site-footer p { margin: 0; }
 .site-footer nav { display: flex; gap: 24px; }
 .site-footer a { color: var(--text); }
+
+/* Four short points about what Sandpit does, under the intro */
+.points ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 24px 32px;
+  margin: 0;
+  padding: 32px 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.points li { color: var(--muted); font-size: 13px; text-wrap: pretty; }
+.points b { display: block; margin-bottom: 6px; color: var(--text); font-weight: 400; }
+.points a { color: var(--text); }
