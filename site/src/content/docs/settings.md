@@ -1,6 +1,6 @@
 ---
 title: Settings
-order: 1
+order: 2
 ---
 
 `sandpit.settings()` makes a settings panel (with [Tweakpane](https://tweakpane.github.io/docs/)) and returns a live object of the values. Define each value once, then read it, and write it, from the same place.

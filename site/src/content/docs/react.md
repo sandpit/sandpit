@@ -1,6 +1,6 @@
 ---
 title: React
-order: 7
+order: 9
 ---
 
 A sandpit owns its canvas and loop, so create it in an effect and stop it in the cleanup:

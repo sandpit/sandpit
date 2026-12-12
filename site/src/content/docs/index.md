@@ -3,6 +3,10 @@ title: Getting started
 order: 0
 ---
 
+Sandpit gives you a canvas, a loop, input, and a settings panel that lives in the URL. You write the drawing code with the browser's own canvas or WebGL API. [Why Sandpit?](/docs/why/)
+
+To try it without installing anything, open the [playground](/play/).
+
 ```shell
 npm install sandpit
 ```
@@ -33,6 +37,17 @@ sandpit.start()
 Celebrate. You are a success.
 
 Sandpit fills its container, so give the container a size, for example `#app { position: fixed; inset: 0 }`.
+
+### What happens
+
+1. `new Sandpit('#app', '2d')` adds a canvas to `#app` and sizes it for the screen.
+2. `settings()` makes the panel and returns the values. Change a slider, and the URL changes too.
+3. `loop` runs every frame. `elapsed` is the time in milliseconds since the first frame.
+4. `start()` starts the input listeners and the loop.
+
+### TypeScript
+
+Sandpit is written in TypeScript and ships its types. The context type follows the second argument, so `sandpit.context` is a `CanvasRenderingContext2D` for `'2d'` and a `WebGL2RenderingContext` for `'webgl2'`. Settings are typed from their definitions.
 
 For a new project, [Vite](https://vite.dev/) is a fast way to start: `npm create vite@latest`, then `npm install sandpit`.
 

@@ -1,6 +1,6 @@
 ---
 title: Upgrading from 0.x
-order: 8
+order: 10
 ---
 
 Sandpit 1.0 keeps the same shape (make a sandpit, assign hooks, call `start()`), and changes some details:

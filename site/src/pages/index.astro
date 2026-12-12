@@ -43,12 +43,21 @@ const lead = sketches[0]
     <section class="intro section">
       <h1>A small library for creative coding on the canvas.</h1>
       <div class="intro-side">
-        <p>Sandpit gives you a canvas, a loop, input, and a settings panel that lives in the URL. The rest is up to you.</p>
+        <p>Sandpit gives you a canvas, a loop, input, and a settings panel that lives in the URL. You draw with the browser's own canvas or WebGL API, so the rest is up to you.</p>
         <button class="install" type="button" data-copy="npm install sandpit">
           <code>npm install sandpit</code><span class="install-status" aria-live="polite">copy</span>
         </button>
         <a href="/docs/">Read the docs →</a>
       </div>
+    </section>
+
+    <section class="points section" aria-label="What Sandpit does">
+      <ul>
+        <li><b>setup, done</b>A sharp canvas that fills its container and resizes. One loop with real time, and one input for mouse, touch, and pen.</li>
+        <li><b>settings in the url</b>One object makes a typed control panel. Every value goes into the URL, so a link shares the exact sketch.</li>
+        <li><b>png and mp4</b>Save a frame, or record the loop with every frame, even when the sketch is slow. WebGL too.</li>
+        <li><b>about 10 kb</b>No wrapper around the drawing API. The panel and the encoders load only when a sketch uses them. <a href="/docs/why/">Why Sandpit →</a></li>
+      </ul>
     </section>
 
     <section class="section" aria-labelledby="sketches">

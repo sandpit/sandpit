@@ -1,6 +1,6 @@
 ---
 title: Properties and methods
-order: 3
+order: 4
 ---
 
 ```js
