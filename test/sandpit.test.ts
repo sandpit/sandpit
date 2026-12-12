@@ -31,6 +31,39 @@ function pointer (type: string, init: PointerEventInit): PointerEvent {
   return new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', ...init })
 }
 
+// Report visibility by hand, so tests control when the canvas is on screen
+let visibilityCallbacks: Array<(visible: boolean) => void> = []
+class FakeIntersectionObserver implements IntersectionObserver {
+  readonly root = null
+  readonly rootMargin = '0px'
+  readonly scrollMargin = '0px'
+  readonly thresholds = [0]
+  constructor (callback: IntersectionObserverCallback) {
+    visibilityCallbacks.push((visible) => {
+      const target = document.body
+      const rect = target.getBoundingClientRect()
+      callback([{
+        boundingClientRect: rect,
+        intersectionRatio: visible ? 1 : 0,
+        intersectionRect: rect,
+        isIntersecting: visible,
+        rootBounds: null,
+        target,
+        time: 0,
+      }], this)
+    })
+  }
+
+  observe (): void {}
+  unobserve (): void {}
+  disconnect (): void {}
+  takeRecords (): IntersectionObserverEntry[] { return [] }
+}
+globalThis.IntersectionObserver = FakeIntersectionObserver
+function setVisible (visible: boolean): void {
+  for (const callback of visibilityCallbacks) callback(visible)
+}
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The panel loads Tweakpane first, so it shows a moment after settings(). */
@@ -42,6 +75,7 @@ async function panelShown (): Promise<void> {
 let sandpit: Sandpit<'2d'> | undefined
 beforeEach(() => {
   frames = []
+  visibilityCallbacks = []
   window.history.replaceState(null, '', '/sketch?other=keep')
   document.body.innerHTML = '<div id="app"></div>'
 })
@@ -120,6 +154,56 @@ describe('loop', () => {
     sandpit.stop()
     runFrame(16)
     expect(loop).toHaveBeenCalledTimes(1)
+  })
+
+  test('pause stops the loop, and resume starts it without counting the paused time', () => {
+    sandpit = new Sandpit('#app', '2d')
+    const seen: unknown[] = []
+    sandpit.loop = ({ elapsed, delta }) => seen.push([elapsed, delta])
+    sandpit.start()
+    runFrame(1000)
+    runFrame(1016)
+    sandpit.pause()
+    expect(sandpit.paused).toBe(true)
+    runFrame(1032)
+    sandpit.resume()
+    sandpit.resume()
+    runFrame(5000)
+    runFrame(5016)
+    expect(seen).toEqual([[0, 0], [16, 16], [16, 0], [32, 16]])
+  })
+
+  test('pauses while the canvas is off screen, and keeps a pause() when it comes back', () => {
+    sandpit = new Sandpit('#app', '2d')
+    const loop = mock(() => {})
+    sandpit.loop = loop
+    sandpit.start()
+    runFrame(0)
+    setVisible(false)
+    runFrame(16)
+    expect(loop).toHaveBeenCalledTimes(1)
+    setVisible(true)
+    runFrame(32)
+    expect(loop).toHaveBeenCalledTimes(2)
+
+    sandpit.pause()
+    setVisible(false)
+    setVisible(true)
+    runFrame(48)
+    expect(loop).toHaveBeenCalledTimes(2)
+    expect(sandpit.paused).toBe(true)
+  })
+
+  test('keeps running off screen with pauseOffscreen: false', () => {
+    sandpit = new Sandpit('#app', '2d', { pauseOffscreen: false })
+    const loop = mock(() => {})
+    sandpit.loop = loop
+    sandpit.start()
+    setVisible(false)
+    runFrame(0)
+    runFrame(16)
+    expect(loop).toHaveBeenCalledTimes(2)
+    expect(sandpit.paused).toBe(false)
   })
 })
 
@@ -316,6 +400,18 @@ describe('save and record', () => {
     await saved
     expect(order).toEqual(['loop', 'capture'])
     expect(downloads).toEqual(['flow.png'])
+  })
+
+  test('save works while paused, without running the loop', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    const loop = mock(() => {})
+    sandpit.loop = loop
+    sandpit.start()
+    runFrame(0)
+    sandpit.pause()
+    await sandpit.save('still')
+    expect(downloads).toEqual(['still.png'])
+    expect(loop).toHaveBeenCalledTimes(1)
   })
 
   test('record runs the loop on a fixed clock, then goes back to animation frames', async () => {
