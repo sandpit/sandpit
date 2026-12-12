@@ -53,6 +53,13 @@ const stepsHaveCode = steps.some((step) => step.code !== undefined)
 const originalCode = (): string => steps[stepIndex]?.code ?? pageCode
 const storageKey = (): string => (stepsHaveCode ? `${pageKey}:${stepIndex + 1}` : pageKey)
 
+// Before steps, the playground saved one file under the page key. Keep it as step 1.
+const unsorted = stepsHaveCode ? localStorage.getItem(pageKey) : null
+if (unsorted !== null) {
+  if (localStorage.getItem(`${pageKey}:1`) === null) localStorage.setItem(`${pageKey}:1`, unsorted)
+  localStorage.removeItem(pageKey)
+}
+
 /** Puts the step, and shared code if any, in the URL hash. */
 function writeHash (code?: string): void {
   const params = new URLSearchParams()
