@@ -69,4 +69,52 @@ export const sketches: readonly SketchInfo[] = [
     description: 'Marbles roll with gravity and bump into each other.',
     hint: 'Tilt your phone, or move the pointer to tip the table.',
   },
+  {
+    slug: 'truchet',
+    title: 'Truchet tiles',
+    description: 'One tile, turned at random, makes endless paths. The seed sets every turn.',
+    hint: 'Move to turn tiles. Tap for a new seed.',
+  },
+  {
+    slug: 'harmonograph',
+    title: 'Harmonograph',
+    description: 'Four decaying pendulums draw one slow line, like the Victorian drawing machine.',
+    hint: 'Tap for the next figure.',
+  },
+  {
+    slug: 'flock',
+    title: 'Flock',
+    description: 'Boids that keep apart, match heading, and stay together, built with vectors.',
+    hint: 'Move to scare the flock. Press to scare it more.',
+  },
+  {
+    slug: 'life',
+    title: 'Life',
+    description: "Conway's Game of Life on a wrapping grid, with a fading trail of old cells.",
+    hint: 'Draw to bring cells to life.',
+  },
+  {
+    slug: 'tree',
+    title: 'Tree',
+    description: 'A recursive tree that sways in noise. The seed sets its shape.',
+    hint: 'Move left or right to push the wind.',
+  },
+  {
+    slug: 'moire',
+    title: 'Moiré',
+    description: 'Two copies of one pattern overlap, and large ghost shapes appear.',
+    hint: 'Move to slide the second pattern.',
+  },
+  {
+    slug: 'metaballs',
+    title: 'Metaballs',
+    description: 'Blobs that melt together, in a WebGL1 fragment shader with no helpers.',
+    hint: 'Move to add a blob.',
+  },
+  {
+    slug: 'pendulums',
+    title: 'Pendulum wave',
+    description: 'Pendulums of different lengths drift apart and line up again. One cycle loops perfectly.',
+    hint: 'Tap to record one full cycle as an MP4.',
+  },
 ]
