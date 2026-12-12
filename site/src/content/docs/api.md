@@ -14,7 +14,7 @@ new Sandpit(container, type, options)
   - `queryable` (default `true`): keeps settings in the URL.
   - `stats` (default `false`): shows a frame rate meter.
   - `panel` (default `true`): shows the settings panel. With `false`, Sandpit does not load Tweakpane.
-  - `pauseOffscreen` (default `true`): pauses the loop while the canvas is off screen, and starts it again when the canvas scrolls back into view.
+  - `pauseOffscreen` (default `true`): pauses the loop while the canvas is off screen, and starts it again when the canvas scrolls back into view. A canvas in a hidden container (`display: none`, or no size) counts as off screen.
 
 Properties:
 
@@ -31,7 +31,7 @@ Methods:
 
 - `start()`: starts the input listeners, runs `setup`, and starts the loop.
 - `stop()`: stops the loop and removes everything Sandpit added: listeners, the settings panel, the stats meter, and the canvas (unless you passed your own). To start again, make a new Sandpit.
-- `pause()`: pauses the loop until `resume()`. The canvas keeps the last frame, and the input hooks still run. A paused sketch stays paused when it scrolls back into view.
+- `pause()`: pauses the loop until `resume()`. The canvas keeps the last frame, and the input hooks still run. A resize still clears the canvas, and still calls `resize`, so draw there if a paused sketch must keep its picture. A paused sketch stays paused when it scrolls back into view.
 - `resume()`: starts the loop again. `elapsed` does not count the time while the sketch was paused or off screen.
 - `settings(definitions, controls?)`: see [Settings](/docs/settings/).
 - `fill(color)`: fills the canvas with any CSS color, like `'#000'` or `'oklch(70% 0.1 200)'`. 2D only.

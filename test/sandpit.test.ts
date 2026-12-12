@@ -414,6 +414,28 @@ describe('save and record', () => {
     expect(loop).toHaveBeenCalledTimes(1)
   })
 
+  test('a save that waits for the next frame finishes when the sketch pauses', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.loop = () => {}
+    sandpit.start()
+    runFrame(0)
+    const saved = sandpit.save('waiting')
+    sandpit.pause()
+    await saved
+    expect(downloads).toEqual(['waiting.png'])
+  })
+
+  test('a save that waits finishes when the canvas goes off screen', async () => {
+    sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
+    sandpit.loop = () => {}
+    sandpit.start()
+    runFrame(0)
+    const saved = sandpit.save('hidden')
+    setVisible(false)
+    await saved
+    expect(downloads).toEqual(['hidden.png'])
+  })
+
   test('record runs the loop on a fixed clock, then goes back to animation frames', async () => {
     sandpit = new Sandpit(sizedCanvas(100, 50), '2d')
     const timings: Array<[number, number, number]> = []

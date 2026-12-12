@@ -193,6 +193,7 @@ export class Sandpit<T extends ContextType = '2d'> {
   private elapsed = 0
   private previousTime: number | undefined
   private recording = false
+  private stepping = false
   // pause() and the canvas leaving the screen pause the loop separately, so a sketch
   // that you paused stays paused when it scrolls back into view
   private pausedByCode = false
@@ -367,8 +368,12 @@ export class Sandpit<T extends ContextType = '2d'> {
         const entry = entries.at(-1)
         if (!entry) return
         this.offscreen = !entry.isIntersecting
-        if (this.offscreen) this.halt()
-        else this.schedule()
+        if (this.offscreen) {
+          this.halt()
+          this.flushCaptures()
+        } else {
+          this.schedule()
+        }
       })
       this.intersectionObserver.observe(this.canvas)
     }
@@ -389,6 +394,7 @@ export class Sandpit<T extends ContextType = '2d'> {
   pause (): void {
     this.pausedByCode = true
     this.halt()
+    this.flushCaptures()
   }
 
   /** Starts the loop again after `pause()`. */
@@ -433,13 +439,8 @@ export class Sandpit<T extends ContextType = '2d'> {
       if (this.state !== 'running') {
         capture()
       } else if (this.paused && !this.recording) {
-        if (this.surface.kind === '2d') {
-          capture()
-        } else {
-          // WebGL may have cleared its buffer since the last frame, so draw one more
-          this.pendingCaptures.push({ capture, cancel: reject })
-          this.step(0)
-        }
+        this.pendingCaptures.push({ capture, cancel: reject })
+        this.flushCaptures()
       } else {
         this.pendingCaptures.push({ capture, cancel: reject })
       }
@@ -523,15 +524,36 @@ export class Sandpit<T extends ContextType = '2d'> {
 
   /** Runs one frame. */
   private step (delta: number): void {
-    this.stats?.begin()
-    this.elapsed += delta
-    if (this.autoClear) this.clear()
-    this.loop?.({ frame: this.frameCount, elapsed: this.elapsed, delta })
-    this.frameCount++
+    this.stepping = true
+    try {
+      this.stats?.begin()
+      this.elapsed += delta
+      if (this.autoClear) this.clear()
+      this.loop?.({ frame: this.frameCount, elapsed: this.elapsed, delta })
+      this.frameCount++
+      const captures = this.pendingCaptures
+      this.pendingCaptures = []
+      for (const { capture } of captures) capture()
+      this.stats?.end()
+    } finally {
+      this.stepping = false
+    }
+  }
+
+  /**
+   * Saves the captures that wait for a frame, when no frame is coming because the loop
+   * paused. WebGL may have cleared its buffer since the last frame, so it draws one more.
+   */
+  private flushCaptures (): void {
+    // During a frame or a recording, the next step saves them
+    if (this.pendingCaptures.length === 0 || this.stepping || this.recording) return
+    if (this.surface.kind === 'webgl') {
+      this.step(0)
+      return
+    }
     const captures = this.pendingCaptures
     this.pendingCaptures = []
     for (const { capture } of captures) capture()
-    this.stats?.end()
   }
 
   /** Matches the drawing buffer to the canvas size and pixel ratio. */
